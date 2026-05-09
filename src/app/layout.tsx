@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, IBM_Plex_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ui/theme-provider";
-
+import { ClerkProvider, Show, SignInButton, SignOutButton, SignUpButton, UserButton } from '@clerk/nextjs';
+import {dark} from "@clerk/themes";
 const inter = Inter ({
   variable: "--font-inter",
   subsets: ["latin"],
@@ -25,15 +26,39 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
+    <ClerkProvider 
+      appearance={{
+        baseTheme: "dark",
+        variables: {
+          colorPrimary: "#f43f5e",
+          colorText: "#ffffff",
+          colorBg: "#1f2937",
+        },
+      }}
+    >
     <html lang="en" suppressHydrationWarning>
       <body
         className={`${inter.variable} ${plexMono.variable} antialiased`}
       >
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
-          
+         <header className="p-4 border-b">
+          <Show when="signed-out">
+            <SignInButton />
+            <SignUpButton >
+           
+           <button className="bg-rose-500 text-white px-4 py-2 rounded-md hover:bg-rose-600 transition-colors">
+           Sign Up
+           </button>
+            </SignUpButton>
+          </Show>
+           <Show when="signed-in">
+              <UserButton />
+            </Show>
+          </header>
         {children}
         </ThemeProvider>
       </body>
     </html>
+    </ClerkProvider>
   );
 }
