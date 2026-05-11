@@ -1,6 +1,10 @@
-import { clerkMiddleware } from '@clerk/nextjs/server';
+import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 
 export default clerkMiddleware();
+
+// const isPublicRoute = createRouteMatcher([ 
+//   "/api/inngest(.*)"
+// ])
 
 export const config = {
   matcher: [
