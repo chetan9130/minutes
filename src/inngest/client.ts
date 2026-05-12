@@ -1,4 +1,7 @@
 // src/inngest/client.ts
 import { Inngest } from "inngest";
+import { sentryMiddleware } from "@inngest/middleware-sentry";
 
-export const inngest = new Inngest({ id: "minutes" });
+export const inngest = new Inngest({ id: "minutes",
+    middleware: [sentryMiddleware()],
+ });
