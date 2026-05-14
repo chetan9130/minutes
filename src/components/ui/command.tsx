@@ -59,7 +59,9 @@ function CommandDialog({
         )}
         showCloseButton={showCloseButton}
       >
-        {children}
+        <Command className="**:data-[slot=command-input-wrapper]:mx-0 **:data-[slot=command-input-wrapper]:mb-0 **:data-[slot=command-input-wrapper]:border-b **:data-[slot=command-input-wrapper]:border-none **:data-[slot=command-input-wrapper]:p-0 **:data-[slot=command-input-wrapper]:pb-0 **:data-[slot=command-input]:h-12 **:data-[slot=command-item]:py-2.5">
+          {children}
+        </Command>
       </DialogContent>
     </Dialog>
   )
