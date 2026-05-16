@@ -18,7 +18,7 @@ export const Providers =({children}: {children: React.ReactNode}) => {
                         defaultTheme="dark" 
                         enableSystem disableTransitionOnChange>
                 <Authenticated>
-               <UserButton/>
+            
                {children}
                 </Authenticated>
                 <Unauthenticated>
