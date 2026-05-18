@@ -1,4 +1,4 @@
-import { ProjectIdView } from "@/components/features/projects/components/project-id-view";
+import { ProjectIdView } from "@/features/projects/components/project-id-view";
 import { Id } from "../../../../convex/_generated/dataModel";
 
 const ProjectIdPage = async ({
