@@ -2,7 +2,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { ChevronRightIcon, CopyMinusIcon, FilePlusCornerIcon , FolderPlusIcon} from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useState } from "react"
-import { Id } from "../../../../../../convex/_generated/dataModel"
+import { Id } from "../../../../../convex/_generated/dataModel"
 import { useProject } from "../../hooks/use-projects"
 import { Button } from "@/components/ui/button"
 import { useCreateFile, useCreateFolder, useFolderContents } from "../../hooks/use-files"
@@ -14,7 +14,7 @@ export const FileExplorer = ({
     projectId}:{
         projectId:Id<"projects">
     })=>{
-const [isOpen , setIsOpen] = useState(false);
+const [isOpen , setIsOpen] = useState(true);
 const [collapseKey, setCollapseKey] = useState(0);
 const [creating,setCreating] = useState<"file" | "folder" | null>(
     null

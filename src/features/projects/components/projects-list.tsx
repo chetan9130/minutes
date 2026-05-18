@@ -1,7 +1,7 @@
 import { Spinner } from "@/components/ui/spinner";
 import { useProjectsPartial } from "../hooks/use-projects";
 import { Kbd } from "@/components/ui/kbd";
-import { Doc } from "../../../../../convex/_generated/dataModel";
+import { Doc } from "../../../../convex/_generated/dataModel";
 import Link from "next/dist/client/link";
 import { AlertCircleIcon, ArrowRightIcon, GlobeIcon, Loader2Icon } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";

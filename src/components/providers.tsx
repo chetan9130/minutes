@@ -4,8 +4,8 @@ import { Authenticated, ConvexReactClient,Unauthenticated,AuthLoading } from "co
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { url } from "inspector/promises";
 import { ThemeProvider } from "./ui/theme-provider";
-import { UnauthenticatedView } from "./features/auth/components/unauthenticated_view";
-import { AuthLoadingView } from "./features/auth/components/auth-loading-view";
+import { UnauthenticatedView } from "../features/auth/components/unauthenticated_view";
+import { AuthLoadingView } from "../features/auth/components/auth-loading-view";
 
 const convex = new ConvexReactClient(process.env.NEXT_PUBLIC_CONVEX_URL!);
 

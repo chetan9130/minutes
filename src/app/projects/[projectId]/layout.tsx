@@ -1,5 +1,5 @@
 import { Spinner } from "@/components/ui/spinner";
-import { ProjectLayout } from "../../../components/features/projects/components/project-id-layout";
+import { ProjectLayout } from "../../../features/projects/components/project-id-layout";
 import { Id } from "../../../../convex/_generated/dataModel";
 
 const Layout = async ({

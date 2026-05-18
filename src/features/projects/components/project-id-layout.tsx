@@ -1,7 +1,7 @@
 'use client';
 import {Allotment} from "allotment"
 import { Navbar } from "./navbar";
-import { Id } from "../../../../../convex/_generated/dataModel";
+import { Id } from "../../../../convex/_generated/dataModel";
 import "allotment/dist/style.css";
 
 const MIN_SIDEBAR_WIDTH = 200;
