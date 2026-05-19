@@ -5,6 +5,7 @@ import "./globals.css";
 import {dark} from "@clerk/themes";
 import {Providers} from "@/components/providers";
 import { Authenticated } from "convex/react";
+import { Toaster } from "sonner";
 
 const inter = Inter ({
   variable: "--font-inter",
@@ -35,6 +36,7 @@ export default function RootLayout({
       >
        
          <Providers>
+          <Toaster/>
          
         {children}
         
