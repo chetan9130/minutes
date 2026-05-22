@@ -2,7 +2,6 @@ import { generateText, Output } from "ai";
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-
 import { google } from "@ai-sdk/google";
 
 

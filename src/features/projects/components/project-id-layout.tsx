@@ -3,6 +3,7 @@ import {Allotment} from "allotment"
 import { Navbar } from "./navbar";
 import { Id } from "../../../../convex/_generated/dataModel";
 import "allotment/dist/style.css";
+import { ConversationSidebar } from "@/features/conversations/components/conversations-sidebar";
 
 const MIN_SIDEBAR_WIDTH = 200;
 const MAX_SIDEBAR_WIDTH = 800;
@@ -33,7 +34,7 @@ export const ProjectLayout = ({
                 maxSize={MAX_SIDEBAR_WIDTH}
                 preferredSize={DEFAULT_CONVERSATION_SIDEBAR_WIDTH}
                 >
-                 <div>Conversation Sidebar</div>   
+                 <ConversationSidebar projectId={projectId}/> 
                 </Allotment.Pane>
                 <Allotment.Pane>
                      {children}
