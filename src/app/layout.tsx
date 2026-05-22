@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, IBM_Plex_Mono, Inter } from "next/font/google";
 import "./globals.css";
+import "allotment/dist/style.css";
 
 import {dark} from "@clerk/themes";
 import {Providers} from "@/components/providers";
