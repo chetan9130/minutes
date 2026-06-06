@@ -20,6 +20,6 @@ Sentry.init({
   integrations: [
     Sentry.vercelAIIntegration,
 
-    Sentry.consoleLoggingIntegration({ levels: {"log": true, "warn": true, "error": true }}),
+    Sentry.consoleLoggingIntegration({ levels: ["log", "warn", "error"] }),
   ],
 });

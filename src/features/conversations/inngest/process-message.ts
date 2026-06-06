@@ -164,7 +164,7 @@ export const processMessage = inngest.createFunction(
       description: "An expert AI coding assistant",
       system: systemPrompt,
        model: gemini({
-        model: "gemini-1.5-pro",
+        model: "gemini-2.5-flash",
         apiKey: geminiApiKey,
         defaultParameters: {
           generationConfig: { temperature: 0.3, maxOutputTokens: 16000 },

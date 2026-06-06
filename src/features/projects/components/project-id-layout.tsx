@@ -20,9 +20,9 @@ export const ProjectLayout = ({
 }) => {
 
     return (
-        <div className=' w-full h-screen flex flex-col'>
+        <div className='w-full h-screen flex flex-col batcave-theme bg-surface-container-lowest text-on-surface font-body-md select-none'>
             <Navbar projectId={projectId}/>
-            <div className="flex-1 flex overflow-hidden">
+            <div className="flex-1 flex overflow-hidden bg-[#0A0A0B]">
             <Allotment
             className="flex-1"
             defaultSizes={[DEFAULT_CONVERSATION_SIDEBAR_WIDTH,

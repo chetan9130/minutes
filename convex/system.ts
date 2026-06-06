@@ -558,6 +558,17 @@ export const updateExportStatus = mutation({
   },
 });
 
+export const getProjectForSystem = query({
+  args: {
+    internalKey: v.string(),
+    projectId: v.id("projects"),
+  },
+  handler: async (ctx, args) => {
+    validateInternalKey(args.internalKey);
+    return await ctx.db.get(args.projectId);
+  },
+});
+
 export const getProjectFilesWithUrls = query({
   args: {
     internalKey: v.string(),
