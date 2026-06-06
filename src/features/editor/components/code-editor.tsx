@@ -61,6 +61,6 @@ useEffect(()=>{
      };
 },[languageExtension])
      return (
-    <div ref={editorRef} className="size-full pl-4 bg-background" />
+    <div ref={editorRef} className="size-full pl-4 bg-[#0A0A0B] batcave-theme" />
   );
 }

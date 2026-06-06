@@ -1,3 +1,5 @@
+"use client";
+
 import ky from "ky";
 import { toast } from "sonner";
 import { useState } from "react";
@@ -8,6 +10,7 @@ import {
   PlusIcon
 } from "lucide-react";
 
+import { cn } from "@/lib/utils";
 import {
   Conversation,
   ConversationContent,
@@ -44,7 +47,7 @@ import { PastConversationsDialog } from "./past-conversations-dialog";
 
 interface ConversationSidebarProps {
   projectId: Id<"projects">;
-};
+}
 
 export const ConversationSidebar = ({
   projectId,
@@ -98,9 +101,8 @@ export const ConversationSidebar = ({
   };
 
   const handleSubmit = async (message: PromptInputMessage) => {
-    
     if (isProcessing && !message.text) {
-      await handleCancel()
+      await handleCancel();
       setInput("");
       return;
     }
@@ -114,7 +116,6 @@ export const ConversationSidebar = ({
       }
     }
 
-   
     try {
       await ky.post("/api/messages", {
         json: {
@@ -127,7 +128,7 @@ export const ConversationSidebar = ({
     }
 
     setInput("");
-  }
+  };
 
   return (
     <>
@@ -137,16 +138,18 @@ export const ConversationSidebar = ({
         onOpenChange={setPastConversationsOpen}
         onSelect={setSelectedConversationId}
       />
-      <div className="flex flex-col h-full bg-sidebar">
-        <div className="h-8.75 flex items-center justify-between border-b">
-          <div className="text-sm truncate pl-3">
+      <div className="batcave-theme flex flex-col h-full bg-surface-container-lowest text-on-surface border-r border-surface-bright select-none w-full">
+        {/* Header */}
+        <div className="h-8.75 flex items-center justify-between border-b border-surface-bright bg-surface px-3">
+          <div className="text-sm truncate pl-1 font-label-md text-label-md text-primary uppercase tracking-wider">
             {activeConversation?.title ?? DEFAULT_CONVERSATION_TITLE}
           </div>
-          <div className="flex items-center px-1 gap-1">
+          <div className="flex items-center gap-1.5">
             <Button
               size="icon-xs"
               variant="highlight"
               onClick={() => setPastConversationsOpen(true)}
+              className="border border-surface-bright text-secondary hover:text-primary hover:bg-surface-container-high cursor-pointer transition-all"
             >
               <HistoryIcon className="size-3.5" />
             </Button>
@@ -154,41 +157,52 @@ export const ConversationSidebar = ({
               size="icon-xs"
               variant="highlight"
               onClick={handleCreateConversation}
+              className="border border-surface-bright text-secondary hover:text-primary hover:bg-surface-container-high cursor-pointer transition-all"
             >
               <PlusIcon className="size-3.5" />
             </Button>
           </div>
         </div>
-        <Conversation className="flex-1">
+
+        {/* Conversation List */}
+        <Conversation className="flex-1 bg-[#0A0A0B] p-3 overflow-y-auto">
           <ConversationContent>
             {conversationMessages?.map((message, messageIndex) => (
               <Message
                 key={message._id}
                 from={message.role}
+                className={cn(
+                  "p-3 rounded-none mb-2 border border-surface-bright/40",
+                  message.role === "user" 
+                    ? "bg-surface-container/30 border-l-2 border-l-secondary" 
+                    : "bg-surface-container-low border-l-2 border-l-primary-container"
+                )}
               >
-                <MessageContent>
+                <MessageContent className="text-code-sm font-code-sm leading-relaxed text-on-surface">
                   {message.status === "processing" ? (
-                    <div className="flex items-center gap-2 text-muted-foreground">
+                    <div className="flex items-center gap-2 text-primary-fixed-dim">
                       <LoaderIcon className="size-4 animate-spin" />
                       <span>Thinking...</span>
                     </div>
                   ) : message.status === "cancelled" ? (
-                    <span className="text-muted-foreground italic">
+                    <span className="text-secondary opacity-50 italic">
                       Request cancelled
                     </span>
                   ) : (
-                    <MessageResponse>{message.content}</MessageResponse>
+                    <MessageResponse className="whitespace-pre-wrap select-text">{message.content}</MessageResponse>
                   )}
                 </MessageContent>
                 {message.role === "assistant" &&
                   message.status === "completed" &&
                   messageIndex === (conversationMessages?.length ?? 0) - 1 && (
-                    <MessageActions>
+                    <MessageActions className="mt-2">
                       <MessageAction
                         onClick={() => {
-                          navigator.clipboard.writeText(message.content)
+                          navigator.clipboard.writeText(message.content);
+                          toast.success("Copied to clipboard");
                         }}
                         label="Copy"
+                        className="text-secondary hover:text-primary transition-colors cursor-pointer"
                       >
                         <CopyIcon className="size-3" />
                       </MessageAction>
@@ -200,24 +214,28 @@ export const ConversationSidebar = ({
           </ConversationContent>
           <ConversationScrollButton />
         </Conversation>
-        <div className="p-3">
+
+        {/* Text Prompt Input area */}
+        <div className="p-3 bg-[#000000] border-t border-surface-bright">
           <PromptInput 
             onSubmit={handleSubmit}
             className="mt-2"
           >
-            <PromptInputBody>
+            <PromptInputBody className="bg-surface-container-low border border-surface-bright rounded-none focus-within:border-primary-container transition-all">
               <PromptInputTextarea
                 placeholder="Ask Minutes to do anything..."
                 onChange={(e) => setInput(e.target.value)}
                 value={input}
                 disabled={isProcessing}
+                className="bg-transparent text-on-surface placeholder:text-outline/30 border-none outline-none font-code-sm text-code-sm resize-none focus:ring-0 focus:border-none p-2 w-full"
               />
             </PromptInputBody>
-            <PromptInputFooter>
+            <PromptInputFooter className="flex items-center justify-between mt-2">
               <PromptInputTools />
               <PromptInputSubmit
                 disabled={isProcessing ? false : !input}
                 status={isProcessing ? "streaming" : undefined}
+                className="bg-primary-container text-on-primary hover:opacity-90 px-4 py-1.5 font-label-md text-label-md rounded-none glow-hover transition-all cursor-pointer"
               />
             </PromptInputFooter>
           </PromptInput>

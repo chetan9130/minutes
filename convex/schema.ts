@@ -1,48 +1,49 @@
-import {defineSchema, defineTable} from "convex/server";
-import {v} from "convex/values";
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
 
 export default defineSchema({
-    projects: defineTable({
-        name: v.string(),
-        ownerId: v.string(),
-        updatedAt: v.number(),
-        importStatus: v.optional(
-            v.union(
-                v.literal("importing"),
-                v.literal("completed"),
-                v.literal("failed")
-            )
-        ),
-        exportStatus: v.optional(
-            v.union(
-                v.literal("exporting"),
-                v.literal("completed"),
-                v.literal("failed"),
-                v.literal("cancelled")
-            )
-        ),
-        exportRepoUrl: v.optional(v.string()),
-
-    }).index("by_owner", ["ownerId"])
-      .index("by_owner_name", ["ownerId", "name"]),
-
-      files:defineTable({
-        projectId:v.id("projects"),
-        parentId: v.optional(v.id("files")),
-        name:v.string(),
-        type:v.union(v.literal("file"),v.literal("folder")),
-        content:v.optional(v.string()),
-        storageId:v.optional(v.id("_storage")),
-        updatedAt : v.number(),
+  projects: defineTable({
+    name: v.string(),
+    ownerId: v.string(),
+    updatedAt: v.number(),
+    importStatus: v.optional(
+      v.union(
+        v.literal("importing"),
+        v.literal("completed"),
+        v.literal("failed"),
+      ),
+    ),
+    exportStatus: v.optional(
+      v.union(
+        v.literal("exporting"),
+        v.literal("completed"),
+        v.literal("failed"),
+        v.literal("cancelled"),
+      ),
+    ),
+    exportRepoUrl: v.optional(v.string()),
+    settings: v.optional(
+      v.object({
+        installCommand: v.optional(v.string()),
+        devCommand: v.optional(v.string()),
       })
-      .index("by_project",["projectId"])
-      .index("by_parent",["parentId"])
-  
-  
-      .index("by_project_parent",["projectId","parentId"]),
+    ),
+  }).index("by_owner", ["ownerId"]),
 
+  files: defineTable({
+    projectId: v.id("projects"),
+    parentId: v.optional(v.id("files")),
+    name: v.string(),
+    type: v.union(v.literal("file"), v.literal("folder")),
+    content: v.optional(v.string()), // Text files only
+    storageId: v.optional(v.id("_storage")), // Binary files only
+    updatedAt: v.number(),
+  })
+    .index("by_project", ["projectId"])
+    .index("by_parent", ["parentId"])
+    .index("by_project_parent", ["projectId", "parentId"]),
 
-       conversations: defineTable({
+  conversations: defineTable({
     projectId: v.id("projects"),
     title: v.string(),
     updatedAt: v.number(),
@@ -63,6 +64,4 @@ export default defineSchema({
   })
     .index("by_conversation", ["conversationId"])
     .index("by_project_status", ["projectId", "status"]),
-
 });
-

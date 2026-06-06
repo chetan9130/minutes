@@ -93,3 +93,22 @@ export const useRenameProject = () => {
         }
     );
 };
+
+export const useUpdateProjectSettings = () => {
+  return useMutation(api.project.updateSettings);
+};
+
+export const useDeleteProject = () => {
+    return useMutation(api.project.remove).withOptimisticUpdate(
+        (localStore, args) => {
+            const existingProjects = localStore.getQuery(api.project.get);
+            if (existingProjects !== undefined) {
+                localStore.setQuery(
+                    api.project.get,
+                    {},
+                    existingProjects.filter((project) => project._id !== args.id)
+                );
+            }
+        }
+    );
+};

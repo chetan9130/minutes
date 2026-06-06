@@ -41,6 +41,46 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+
+  --color-surface-bright: var(--surface-bright);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-lowest: var(--surface-container-lowest);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-container-highest: var(--surface-container-highest);
+  --color-primary-container: var(--primary-container);
+  --color-secondary-container: var(--secondary-container);
+  --color-on-primary: var(--on-primary);
+  --color-on-secondary: var(--on-secondary);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-error: var(--error);
+  --color-on-error: var(--on-error);
+  --color-error-container: var(--error-container);
+  --color-on-error-container: var(--on-error-container);
+  
+  --font-headline-md: var(--font-headline-md);
+  --font-body-md: var(--font-body-md);
+  --font-headline-lg: var(--font-headline-lg);
+  --font-body-lg: var(--font-body-lg);
+  --font-label-md: var(--font-label-md);
+  --font-code-sm: var(--font-code-sm);
+
+  --text-headline-md: 24px;
+  --text-headline-lg: 32px;
+  --text-body-md: 14px;
+  --text-body-lg: 16px;
+  --text-label-md: 12px;
+  --text-code-sm: 13px;
+
+  --radius-default: 0.25rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+
+  --spacing-stack-lg: 2rem;
+  --spacing-panel-gutter: 1px;
+  --spacing-stack-md: 1rem;
+  --spacing-container-margin: 1.5rem;
+  --spacing-stack-sm: 0.5rem;
 }
 
 :root {
@@ -158,3 +198,111 @@
 ::-webkit-scrollbar-thumb {
   @apply rounded-full bg-border border-[1px] border-transparent border-solid bg-clip-padding;
 }
+
+.batcave-theme {
+  --secondary: #c8c6c8;
+  --surface-bright: #3a393a;
+  --tertiary-fixed: #e4e2e4;
+  --surface-container: #201f20;
+  --surface: #131314;
+  --surface-variant: #353436;
+  --background: #131314;
+  --on-tertiary-fixed-variant: #474649;
+  --secondary-container: #474649;
+  --on-primary: #3a3000;
+  --on-secondary-container: #b6b4b7;
+  --outline-variant: #4d4732;
+  --error: #ffb4ab;
+  --on-surface: #e5e2e3;
+  --on-secondary: #303032;
+  --surface-container-lowest: #0e0e0f;
+  --surface-container-low: #1c1b1c;
+  --inverse-on-surface: #313031;
+  --surface-tint: #e9c400;
+  --secondary-fixed: #e4e2e4;
+  --on-secondary-fixed-variant: #474649;
+  --tertiary-container: #dbd9db;
+  --primary: #fff6df;
+  --surface-dim: #131314;
+  --primary-fixed-dim: #e9c400;
+  --on-surface-variant: #d0c6ab;
+  --on-error: #690005;
+  --error-container: #93000a;
+  --on-primary-fixed-variant: #544600;
+  --surface-container-high: #2a2a2b;
+  --on-primary-fixed: #221b00;
+  --on-tertiary: #303032;
+  --secondary-fixed-dim: #c8c6c8;
+  --on-background: #e5e2e3;
+  --inverse-primary: #705d00;
+  --on-primary-container: #705e00;
+  --inverse-surface: #e5e2e3;
+  --primary-fixed: #ffe16d;
+  --surface-container-highest: #353436;
+  --outline: #999077;
+  --tertiary: #f8f5f8;
+  --on-secondary-fixed: #1b1b1d;
+  --primary-container: #ffd700;
+  --tertiary-fixed-dim: #c8c6c8;
+  --on-tertiary-container: #5f5e61;
+  --on-error-container: #ffdad6;
+  --on-tertiary-fixed: #1b1b1d;
+
+  --popover: #201f20;
+  --popover-foreground: #e5e2e3;
+  --border: #3a393a;
+  --input: #131314;
+
+  --font-headline-md: "JetBrains Mono", monospace;
+  --font-body-md: "JetBrains Mono", monospace;
+  --font-headline-lg: "JetBrains Mono", monospace;
+  --font-body-lg: "JetBrains Mono", monospace;
+  --font-label-md: "Geist", sans-serif;
+  --font-code-sm: "JetBrains Mono", monospace;
+}
+
+.batcave-theme .material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.batcave-theme .glow-hover:hover {
+  box-shadow: 0 0 12px 0 rgba(255, 215, 0, 0.25);
+}
+
+.batcave-theme .monolithic-border {
+  border: 1px solid var(--surface-bright, #3A3A3C);
+}
+
+.batcave-theme .hud-blur {
+  backdrop-filter: blur(12px);
+  background: rgba(32, 31, 32, 0.8);
+}
+
+/* Scoped thin scrollbar for Batcave theme */
+.batcave-theme ::-webkit-scrollbar {
+  width: 4px;
+}
+.batcave-theme ::-webkit-scrollbar-track {
+  background: #0e0e0f;
+}
+.batcave-theme ::-webkit-scrollbar-thumb {
+  background: #3a393a;
+}
+.batcave-theme ::-webkit-scrollbar-thumb:hover {
+  background: #474649;
+}
+
+.batcave-theme .code-glow {
+  text-shadow: 0 0 8px rgba(255, 215, 0, 0.3);
+}
+
+.batcave-theme .active-tab-glow {
+  box-shadow: inset 0 2px 0 0 #ffd700;
+  background: linear-gradient(180deg, rgba(255, 215, 0, 0.05) 0%, transparent 100%);
+}
+
+.batcave-theme .syntax-string { color: #ffd700; }
+.batcave-theme .syntax-keyword { color: #e9c400; font-weight: 600; }
+.batcave-theme .syntax-func { color: #fff6df; }
+.batcave-theme .syntax-comment { color: #999077; font-style: italic; }
+.batcave-theme .syntax-type { color: #b6b4b7; }

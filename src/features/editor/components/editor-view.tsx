@@ -31,14 +31,14 @@ export const EditorView = ({ projectId }: { projectId: Id<"projects"> }) => {
   }, [activeTabId]);
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col batcave-theme bg-surface-container-lowest text-on-surface">
       <div className="flex items-center">
         <TopNavigation projectId={projectId} />
       </div>
       {activeTabId && <FileBreadcrumbs projectId={projectId} />}
-      <div className="flex-1 min-h-0 bg-background">
+      <div className="flex-1 min-h-0 bg-[#0A0A0B]">
         {!activeFile && (
-          <div className="size-full flex items-center justify-center">
+          <div className="size-full flex items-center justify-center bg-[#0A0A0B]">
             <Image
               src="/logo-scr.svg"
               alt="Minutes"
@@ -65,10 +65,10 @@ export const EditorView = ({ projectId }: { projectId: Id<"projects"> }) => {
           />
         )}
         {isActiveFileBinary && (
-          <div className="size-full flex items-center justify-center">
-            <div className="flex flex-col items-center gap-2.5 max-w-md text-center">
-              <AlertTriangleIcon className="size-10 text-yellow-500" />
-              <p className="text-sm">
+          <div className="size-full flex items-center justify-center bg-[#0A0A0B]">
+            <div className="flex flex-col items-center gap-4 max-w-md text-center p-6 border border-surface-bright bg-surface rounded-lg shadow-lg">
+              <AlertTriangleIcon className="size-10 text-primary-fixed-dim animate-pulse" />
+              <p className="text-sm font-body-md text-secondary leading-relaxed">
                 The file is not displayed in the text editor because it is either binary or uses an unsupported text encoding.
               </p>
             </div>

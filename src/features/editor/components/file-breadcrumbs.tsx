@@ -25,7 +25,7 @@ export const FileBreadcrumbs = ({
 
   if (filePath === undefined || !activeTabId) {
     return (
-      <div className="p-2 bg-background pl-4 border-b">
+      <div className="p-2 bg-surface-container-lowest pl-4 border-b border-surface-bright">
         <Breadcrumb>
           <BreadcrumbList className="sm:gap-0.5 gap-0.5">
             <BreadcrumbItem className="text-sm">
@@ -38,7 +38,7 @@ export const FileBreadcrumbs = ({
   }
 
   return (
-    <div className="p-2 bg-background pl-4 border-b">
+    <div className="p-2 bg-surface-container-lowest pl-4 border-b border-surface-bright">
       <Breadcrumb>
         <BreadcrumbList className="sm:gap-0.5 gap-0.5">
           {filePath.map((item, index) => {
@@ -46,9 +46,9 @@ export const FileBreadcrumbs = ({
 
             return (
               <React.Fragment key={item._id}>
-                <BreadcrumbItem className="text-sm">
+                <BreadcrumbItem className="text-sm font-body-md">
                   {isLast ? (
-                    <BreadcrumbPage className="flex items-center gap-1">
+                    <BreadcrumbPage className="flex items-center gap-1.5 text-primary font-semibold">
                       <FileIcon
                         fileName={item.name}
                         autoAssign
@@ -57,12 +57,12 @@ export const FileBreadcrumbs = ({
                       {item.name}
                     </BreadcrumbPage>
                   ) : (
-                    <BreadcrumbLink href="#">
+                    <BreadcrumbLink href="#" className="text-secondary hover:text-primary transition-colors">
                       {item.name}
                     </BreadcrumbLink>
                   )}
                 </BreadcrumbItem>
-                {!isLast && <BreadcrumbSeparator />}
+                {!isLast && <BreadcrumbSeparator className="opacity-40" />}
               </React.Fragment>
             )
           })}
