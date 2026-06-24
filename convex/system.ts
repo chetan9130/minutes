@@ -599,6 +599,7 @@ export const createProject = mutation({
     internalKey: v.string(),
     name: v.string(),
     ownerId: v.string(),
+    projectType: v.optional(v.union(v.literal("web"), v.literal("android"))),
   },
   handler: async (ctx, args) => {
     validateInternalKey(args.internalKey);
@@ -608,6 +609,7 @@ export const createProject = mutation({
       ownerId: args.ownerId,
       updatedAt: Date.now(),
       importStatus: "importing",
+      projectType: args.projectType ?? "web",
     });
 
     return projectId;
@@ -620,6 +622,7 @@ export const createProjectWithConversation = mutation({
     projectName: v.string(),
     conversationTitle: v.string(),
     ownerId: v.string(),
+    projectType: v.optional(v.union(v.literal("web"), v.literal("android"))),
   },
   handler: async (ctx, args) => {
     validateInternalKey(args.internalKey);
@@ -630,6 +633,7 @@ export const createProjectWithConversation = mutation({
       name: args.projectName,
       ownerId: args.ownerId,
       updatedAt: now,
+      projectType: args.projectType ?? "web",
     });
 
     const conversationId = await ctx.db.insert("conversations", {
