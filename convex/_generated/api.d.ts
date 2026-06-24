@@ -8,8 +8,11 @@
  * @module
  */
 
+import type * as android from "../android.js";
 import type * as auth from "../auth.js";
 import type * as conversations from "../conversations.js";
+import type * as devices from "../devices.js";
+import type * as emulator from "../emulator.js";
 import type * as files from "../files.js";
 import type * as project from "../project.js";
 import type * as system from "../system.js";
@@ -21,8 +24,11 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  android: typeof android;
   auth: typeof auth;
   conversations: typeof conversations;
+  devices: typeof devices;
+  emulator: typeof emulator;
   files: typeof files;
   project: typeof project;
   system: typeof system;
