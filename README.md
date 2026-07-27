@@ -13,7 +13,7 @@ Build, edit, and run full-stack Web and Android applications — entirely from y
 [![Convex](https://img.shields.io/badge/Convex-Realtime%20DB-orange)](https://www.convex.dev/)
 [![Inngest](https://img.shields.io/badge/Inngest-Agent%20Orchestration-purple)](https://www.inngest.com/)
 [![Docker](https://img.shields.io/badge/Docker-Android%20Runtime-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](#-license)
+
 
 </div>
 
