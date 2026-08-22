@@ -64,6 +64,127 @@ export const EmulatorView = ({ projectId, compact = false }: EmulatorViewProps) 
   const [parsedElements, setParsedElements] = useState<any[]>([]);
   const [previewingSource, setPreviewingSource] = useState<string>("");
 
+  const [screenFrame, setScreenFrame] = useState<string | null>(null);
+  const wsRef = useRef<WebSocket | null>(null);
+  const dragStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
+
+  // Setup WebSocket connection to real Android Runtime Service
+  useEffect(() => {
+    if (!session || (session.status !== "running" && session.status !== "booting")) {
+      if (wsRef.current) {
+        wsRef.current.close();
+        wsRef.current = null;
+      }
+      setScreenFrame(null);
+      return;
+    }
+
+    const wsUrl = `ws://localhost:3001/api/emulator/stream?session=${session.sessionId}&project=${projectId}`;
+    const ws = new WebSocket(wsUrl);
+    wsRef.current = ws;
+
+    ws.binaryType = "blob";
+
+    ws.onmessage = async (event) => {
+      if (event.data instanceof Blob) {
+        const url = URL.createObjectURL(event.data);
+        setScreenFrame((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return url;
+        });
+      }
+    };
+
+    return () => {
+      ws.close();
+      wsRef.current = null;
+    };
+  }, [session?.status, session?.sessionId, projectId]);
+
+  // Clean up remaining object URL on unmount
+  useEffect(() => {
+    return () => {
+      if (screenFrame) {
+        URL.revokeObjectURL(screenFrame);
+      }
+    };
+  }, [screenFrame]);
+
+  // Input Handlers for real emulator screen streaming
+  const handleMouseDown = (e: React.MouseEvent<HTMLImageElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.round(((e.clientX - rect.left) / rect.width) * 1080);
+    const y = Math.round(((e.clientY - rect.top) / rect.height) * 2400);
+    dragStartRef.current = { x, y, time: Date.now() };
+  };
+
+  const handleMouseUp = (e: React.MouseEvent<HTMLImageElement>) => {
+    if (!dragStartRef.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.round(((e.clientX - rect.left) / rect.width) * 1080);
+    const y = Math.round(((e.clientY - rect.top) / rect.height) * 2400);
+
+    const dx = x - dragStartRef.current.x;
+    const dy = y - dragStartRef.current.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const duration = Date.now() - dragStartRef.current.time;
+
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      if (dist < 10) {
+        // Tap
+        wsRef.current.send(
+          JSON.stringify({
+            type: "touch",
+            action: "down",
+            x: dragStartRef.current.x,
+            y: dragStartRef.current.y,
+          })
+        );
+      } else {
+        // Swipe/Drag
+        wsRef.current.send(
+          JSON.stringify({
+            type: "touch",
+            action: "swipe",
+            x1: dragStartRef.current.x,
+            y1: dragStartRef.current.y,
+            x2: x,
+            y2: y,
+            duration: Math.max(100, duration),
+          })
+        );
+      }
+    }
+    dragStartRef.current = null;
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
+
+    if (e.key === "Backspace") {
+      wsRef.current.send(JSON.stringify({ type: "keyEvent", keyCode: "67" }));
+      e.preventDefault();
+    } else if (e.key === "Enter") {
+      wsRef.current.send(JSON.stringify({ type: "keyEvent", keyCode: "66" }));
+      e.preventDefault();
+    } else if (e.key === "Escape") {
+      wsRef.current.send(JSON.stringify({ type: "keyEvent", keyCode: "4" }));
+      e.preventDefault();
+    } else if (e.key.length === 1) {
+      wsRef.current.send(JSON.stringify({ type: "typeText", text: e.key }));
+      e.preventDefault();
+    }
+  };
+
+  const handleToggleLandscape = () => {
+    const nextLandscape = !isLandscape;
+    setIsLandscape(nextLandscape);
+    
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: "rotate", landscape: nextLandscape }));
+    }
+  };
+
   // Tag matcher for XML
   const parseXmlLayout = (xmlContent: string) => {
     const cleanXml = xmlContent.replace(/<!--[\s\S]*?-->/g, ""); // strip comments
@@ -515,6 +636,33 @@ export const EmulatorView = ({ projectId, compact = false }: EmulatorViewProps) 
 
   // Helper to render interactive Android screens inside the device viewport
   const renderInteractiveAppScreen = () => {
+    // Check if real stream is available from the running emulator
+    if (session?.status === "running") {
+      return (
+        <div 
+          className="size-full flex flex-col items-center justify-center bg-black overflow-hidden relative outline-none"
+          tabIndex={0}
+          onKeyDown={handleKeyDown}
+        >
+          {screenFrame ? (
+            <img
+              src={screenFrame}
+              alt="Emulator Stream"
+              className="max-w-full max-h-full object-contain cursor-pointer select-none"
+              style={{ pointerEvents: "auto" }}
+              onMouseDown={handleMouseDown}
+              onMouseUp={handleMouseUp}
+            />
+          ) : (
+            <div className="flex flex-col items-center gap-3 text-center">
+              <Loader className="size-8 animate-spin text-primary-container" />
+              <p className="text-xs text-secondary">Awaiting emulator stream...</p>
+            </div>
+          )}
+        </div>
+      );
+    }
+
     // If we have launched the app, render a simulated visual preview
     if (activeAppPackage === "app.minutes.ide") {
       if (parsedElements.length > 0) {
@@ -801,7 +949,7 @@ export const EmulatorView = ({ projectId, compact = false }: EmulatorViewProps) 
         {session && session.status === "running" && (
           <div className="flex gap-2 mt-3">
             <button 
-              onClick={() => setIsLandscape(!isLandscape)}
+              onClick={handleToggleLandscape}
               className="px-2.5 py-0.5 bg-surface border border-surface-bright rounded text-[9px] text-secondary flex items-center gap-1 cursor-pointer hover:text-primary"
             >
               <RotateCw className="size-2.5" />
@@ -1038,7 +1186,7 @@ export const EmulatorView = ({ projectId, compact = false }: EmulatorViewProps) 
               {session && session.status === "running" && (
                 <div className="flex gap-2 mt-4">
                   <button 
-                    onClick={() => setIsLandscape(!isLandscape)}
+                    onClick={handleToggleLandscape}
                     className="px-3 py-1 bg-surface border border-surface-bright rounded text-[10px] text-secondary flex items-center gap-1 cursor-pointer hover:text-primary"
                   >
                     <RotateCw className="size-3" />

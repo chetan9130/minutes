@@ -81,6 +81,14 @@ export default defineSchema({
     error: v.optional(v.string()),
     artifactUrl: v.optional(v.string()),
     storageId: v.optional(v.id("_storage")),
+    aiAnalysis: v.optional(
+      v.object({
+        error: v.string(),
+        cause: v.string(),
+        suggestedFix: v.string(),
+        modifiedFiles: v.array(v.string()),
+      })
+    ),
     createdAt: v.number(),
     updatedAt: v.number(),
   }).index("by_project", ["projectId"]),

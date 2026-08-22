@@ -91,73 +91,62 @@ export const ProjectIdView = ({
         </div>
       </nav>
       <div className="flex-1 relative bg-[#0A0A0B]">
-        <div className={cn(
-          "absolute inset-0",
-          activeView === "editor" ? "visible" : "invisible"
-        )}>
-          <Allotment defaultSizes={[DEFAULT_SIDEBAR_WIDTH, DEFAULT_MAIN_SIZE]}>
-            <Allotment.Pane
-              snap
-              minSize={MIN_SIDEBAR_WIDTH}
-              maxSize={MAX_SIDEBAR_WIDTH}
-              preferredSize={DEFAULT_SIDEBAR_WIDTH}
-            >
-              {isAndroid ? (
-                <Allotment vertical>
-                  <Allotment.Pane preferredSize="40%" minSize={100}>
-                    <FileExplorer projectId={projectId} />
-                  </Allotment.Pane>
-                  <Allotment.Pane preferredSize="60%" minSize={250}>
-                    <div className="h-full border-t border-surface-bright flex flex-col bg-[#0A0A0B]">
-                      <EmulatorView projectId={projectId} compact={true} />
-                    </div>
-                  </Allotment.Pane>
-                </Allotment>
-              ) : (
-                <FileExplorer projectId={projectId} />
-              )}
-            </Allotment.Pane>
-            <Allotment.Pane>
-              <EditorView projectId={projectId} />
-            </Allotment.Pane>
-          </Allotment>
-        </div>
-        
-        <div className={cn(
-          "absolute inset-0",
-          activeView === "preview" ? "visible" : "invisible"
-        )}>
-          {isAndroid ? (
-            <AndroidPreview projectId={projectId} />
-          ) : (
-            <PreviewView projectId={projectId} />
-          )}
-        </div>
+        <Allotment defaultSizes={[DEFAULT_SIDEBAR_WIDTH, DEFAULT_MAIN_SIZE]}>
+          <Allotment.Pane
+            snap
+            minSize={MIN_SIDEBAR_WIDTH}
+            maxSize={MAX_SIDEBAR_WIDTH}
+            preferredSize={DEFAULT_SIDEBAR_WIDTH}
+          >
+            <FileExplorer projectId={projectId} />
+          </Allotment.Pane>
+          <Allotment.Pane>
+            <div className="relative size-full">
+              <div className={cn(
+                "absolute inset-0",
+                activeView === "editor" ? "visible" : "invisible"
+              )}>
+                <EditorView projectId={projectId} />
+              </div>
+              
+              <div className={cn(
+                "absolute inset-0",
+                activeView === "preview" ? "visible" : "invisible"
+              )}>
+                {isAndroid ? (
+                  <AndroidPreview projectId={projectId} />
+                ) : (
+                  <PreviewView projectId={projectId} />
+                )}
+              </div>
 
-        {isAndroid && (
-          <>
-            <div className={cn(
-              "absolute inset-0",
-              activeView === "emulator" ? "visible" : "invisible"
-            )}>
-              <EmulatorView projectId={projectId} />
+              {isAndroid && (
+                <>
+                  <div className={cn(
+                    "absolute inset-0",
+                    activeView === "emulator" ? "visible" : "invisible"
+                  )}>
+                    <EmulatorView projectId={projectId} />
+                  </div>
+                  <div className={cn(
+                    "absolute inset-0",
+                    activeView === "builds" ? "visible" : "invisible"
+                  )}>
+                    <BuildsView projectId={projectId} />
+                  </div>
+                  <div className={cn(
+                    "absolute inset-0",
+                    activeView === "devices" ? "visible" : "invisible"
+                  )}>
+                    <React.Suspense fallback={<div className="p-6">Loading Devices...</div>}>
+                      <DeviceManagerLazy projectId={projectId} />
+                    </React.Suspense>
+                  </div>
+                </>
+              )}
             </div>
-            <div className={cn(
-              "absolute inset-0",
-              activeView === "builds" ? "visible" : "invisible"
-            )}>
-              <BuildsView projectId={projectId} />
-            </div>
-            <div className={cn(
-              "absolute inset-0",
-              activeView === "devices" ? "visible" : "invisible"
-            )}>
-              <React.Suspense fallback={<div className="p-6">Loading Devices...</div>}>
-                <DeviceManagerLazy projectId={projectId} />
-              </React.Suspense>
-            </div>
-          </>
-        )}
+          </Allotment.Pane>
+        </Allotment>
       </div>
     </div>
   );

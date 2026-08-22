@@ -414,6 +414,40 @@ kotlin.code.style=official
 `,
       },
       {
+        path: "gradle/libs.versions.toml",
+        content: `[versions]
+agp = "8.7.0"
+kotlin = "2.0.21"
+coreKtx = "1.13.1"
+junit = "4.13.2"
+junitVersion = "1.2.1"
+espressoCore = "3.6.1"
+lifecycleRuntimeKtx = "2.8.6"
+activityCompose = "1.9.3"
+composeBom = "2024.10.00"
+
+[libraries]
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
+androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
+androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycleRuntimeKtx" }
+androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
+androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
+androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
+androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+jetbrains-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+`,
+      },
+      {
         path: "app/build.gradle.kts",
         content: `plugins {
     alias(libs.plugins.android.application)
@@ -515,15 +549,32 @@ dependencies {
       },
       {
         path: "app/src/main/res/values/strings.xml",
-        content: `<resources>
+        content: `<?xml version="1.0" encoding="utf-8"?>
+<resources>
     <string name="app_name">${project.name}</string>
     <string name="welcome_message">Welcome to Minutes Android IDE!</string>
 </resources>
 `,
       },
       {
+        path: "app/src/main/res/values/colors.xml",
+        content: `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#FF6200EE</color>
+    <color name="purple_700">#FF3700B3</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <color name="teal_700">#FF018786</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="ic_launcher_background">#6200EE</color>
+</resources>
+`,
+      },
+      {
         path: "app/src/main/res/values/themes.xml",
-        content: `<resources xmlns:tools="http://schemas.tools.android.com">
+        content: `<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.tools.android.com">
     <!-- Base application theme. -->
     <style name="Theme.MinutesApp" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Customize your light theme here. -->
@@ -534,9 +585,39 @@ dependencies {
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
     </style>
-
-    <color name="purple_500">#FF6200EE</color>
 </resources>
+`,
+      },
+      {
+        path: "app/src/main/res/drawable/ic_launcher_foreground.xml",
+        content: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,30 L45,78 L63,30 L78,78 L90,30 L78,30 L69,60 L54,30 L39,60 L30,30 Z" />
+</vector>
+`,
+      },
+      {
+        path: "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+        content: `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+</adaptive-icon>
+`,
+      },
+      {
+        path: "app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+        content: `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+</adaptive-icon>
 `,
       },
     ];
@@ -1039,6 +1120,75 @@ export const getAndroidConfig = query({
       .query("androidConfigurations")
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
       .unique();
+  },
+});
+
+export const detectAndUpdateProjectType = mutation({
+  args: {
+    projectId: v.id("projects"),
+    internalKey: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    if (args.internalKey) {
+      validateInternalKey(args.internalKey);
+    } else {
+      const identity = await verifyAuth(ctx);
+      const project = await ctx.db.get(args.projectId);
+      if (!project) throw new Error("Project not found");
+      if (project.ownerId !== identity.subject) throw new Error("Unauthorized");
+    }
+
+    const files = await ctx.db
+      .query("files")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .collect();
+
+    const androidIndicators = [
+      "settings.gradle",
+      "settings.gradle.kts",
+      "build.gradle",
+      "build.gradle.kts",
+      "AndroidManifest.xml",
+      "gradle.properties",
+    ];
+
+    const hasAndroidFiles = files.some((f) => androidIndicators.includes(f.name));
+
+    if (hasAndroidFiles) {
+      await ctx.db.patch(args.projectId, {
+        projectType: "android",
+        updatedAt: Date.now(),
+      });
+      return { success: true, projectType: "android" };
+    }
+
+    return { success: true, projectType: "web" };
+  },
+});
+
+export const updateBuildWithAiAnalysis = mutation({
+  args: {
+    internalKey: v.string(),
+    buildId: v.id("androidBuilds"),
+    aiAnalysis: v.object({
+      error: v.string(),
+      cause: v.string(),
+      suggestedFix: v.string(),
+      modifiedFiles: v.array(v.string()),
+    }),
+  },
+  handler: async (ctx, args) => {
+    validateInternalKey(args.internalKey);
+
+    const build = await ctx.db.get(args.buildId);
+    if (!build) throw new Error("Build not found");
+
+    await ctx.db.patch(args.buildId, {
+      aiAnalysis: args.aiAnalysis,
+      updatedAt: Date.now(),
+    });
+
+    return args.buildId;
   },
 });
 

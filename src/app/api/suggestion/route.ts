@@ -2,9 +2,7 @@ import { generateText, Output } from "ai";
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { google } from "@ai-sdk/google";
-
-
+import { getActiveAIModel } from "@/lib/ai-model";
 
 const suggestionSchema = z.object({
   suggestion: z
@@ -84,17 +82,14 @@ export async function POST(request: Request) {
       .replace("{lineNumber}", lineNumber.toString());
 
     const { output } = await generateText({
-      model: google("gemini-2.5-flash"),
+      model: getActiveAIModel(),
       output: Output.object({ schema: suggestionSchema }),
       prompt,
     });
 
-    return NextResponse.json({ suggestion: output.suggestion })
+    return NextResponse.json({ suggestion: output.suggestion });
   } catch (error) {
     console.error("Suggestion error: ", error);
-    return NextResponse.json(
-      { error: "Failed to generate suggestion" },
-      { status: 500 },
-    );
+    return NextResponse.json({ suggestion: "" });
   }
 }

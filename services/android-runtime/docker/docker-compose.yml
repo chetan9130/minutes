@@ -1,0 +1,64 @@
+version: "3.8"
+
+services:
+  android-runtime:
+    build:
+      # Build context is the android-runtime service root directory
+      context: ..
+      # Dockerfile is at the root of the service directory (not docker/)
+      dockerfile: Dockerfile
+    container_name: android-runtime-service
+    # Required for /dev/kvm access and USB device passthrough
+    privileged: true
+    devices:
+      - /dev/kvm:/dev/kvm
+      # Uncomment to enable physical USB device passthrough
+      # - /dev/bus/usb:/dev/bus/usb
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - ANDROID_HOME=/opt/android-sdk
+      - ANDROID_SDK_ROOT=/opt/android-sdk
+      - JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+      # Replace these with values from your .env file
+      - CONVEX_INTERNAL_KEY=${CONVEX_INTERNAL_KEY:-iloveyoumahibhai}
+      - NEXT_PUBLIC_CONVEX_URL=${NEXT_PUBLIC_CONVEX_URL:-https://blissful-perch-707.convex.cloud}
+      - NEXT_PUBLIC_CONVEX_SITE_URL=${NEXT_PUBLIC_CONVEX_SITE_URL:-https://blissful-perch-707.convex.site}
+      - WORKSPACE_DIR=/app/workspaces
+      - GRADLE_CACHE_ROOT=/app/.gradle-cache
+    volumes:
+      # Persist Android SDK across container restarts (populated by entrypoint.sh on first boot)
+      - sdk-cache:/opt/android-sdk
+      # Persist Gradle dependencies and build cache
+      - gradle-cache:/app/.gradle-cache
+      # Persist AVD definitions and snapshots
+      - avd-cache:/root/.android
+      # Persistent workspaces directory
+      - workspaces:/app/workspaces
+    deploy:
+      resources:
+        limits:
+          cpus: "4"
+          memory: 8192M
+        reservations:
+          cpus: "1"
+          memory: 2048M
+    restart: unless-stopped
+    # Optional: health check to confirm service is alive
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+
+volumes:
+  sdk-cache:
+    driver: local
+  gradle-cache:
+    driver: local
+  avd-cache:
+    driver: local
+  workspaces:
+    driver: local

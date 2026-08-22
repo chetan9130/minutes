@@ -13,20 +13,20 @@ import { Button } from "@/components/ui/button";
 
 export const UnauthenticatedView = () => {
     return (
-        <div className="flex items-center justify-center h-screen bg-background">
-            <div className="w-full max-w-lg bg-muted">
-                <Item variant="outline">
-                    <ItemMedia variant="icon">
+        <div className="flex items-center justify-center h-screen bg-surface-container-lowest text-on-surface font-body-md batcave-theme">
+            <div className="w-full max-w-md bg-surface-container border border-surface-bright rounded-xl shadow-2xl p-6">
+                <Item variant="outline" className="border-surface-bright bg-surface-container-low">
+                    <ItemMedia variant="icon" className="text-primary-container">
                     <ShieldAlertIcon/>
                     </ItemMedia>
                     <ItemContent>
-                    <ItemTitle>Not Authenticated</ItemTitle>
+                    <ItemTitle className="text-on-surface font-semibold">Not Authenticated</ItemTitle>
                     
-                    <ItemDescription>Please sign in to access this feature.</ItemDescription>
+                    <ItemDescription className="text-on-surface-variant">Please sign in to access this feature.</ItemDescription>
                 </ItemContent>
                 <ItemActions>
                     <SignInButton >
-                        <Button variant="outline" size="sm">
+                        <Button variant="outline" size="sm" className="border-surface-bright text-on-surface hover:bg-surface-bright">
                         Sign In
                         </Button>
                         </SignInButton>

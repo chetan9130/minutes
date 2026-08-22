@@ -1,10 +1,11 @@
-import { createAgent, gemini, createNetwork } from "@inngest/agent-kit";
+import { createAgent, createNetwork } from "@inngest/agent-kit";
 
 import { inngest } from "@/inngest/client";
 import { Id } from "../../../../convex/_generated/dataModel";
 import { NonRetriableError } from "inngest";
 import { convex } from "@/lib/convex-client";
 import { api } from "../../../../convex/_generated/api";
+import { getActiveInngestModel, getNvidiaApiKey } from "@/lib/ai-model";
 import { 
   CODING_AGENT_SYSTEM_PROMPT, 
   TITLE_GENERATOR_SYSTEM_PROMPT
@@ -82,14 +83,10 @@ export const processMessage = inngest.createFunction(
     } = event.data as MessageEvent;
 
     const internalKey = process.env.CONVEX_INTERNAL_KEY; 
-    const geminiApiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+    const nvidiaApiKey = getNvidiaApiKey();
 
     if (!internalKey) {
       throw new NonRetriableError("CONVEX_INTERNAL_KEY is not configured");
-    }
-
-    if (!geminiApiKey) {
-      throw new NonRetriableError("GOOGLE_GENERATIVE_AI_API_KEY is not configured");
     }
 
     // TODO: Check if this is needed
@@ -192,12 +189,10 @@ If the user reports app issues or you need to inspect runtime crashes/logs, chec
        const titleAgent = createAgent({
         name: "title-generator",
         system: TITLE_GENERATOR_SYSTEM_PROMPT,
-        model: gemini({
-          model: "gemini-2.5-flash",
-          apiKey: geminiApiKey,
-          defaultParameters: {
-            generationConfig: { temperature: 0, maxOutputTokens: 50 },
-          },
+        model: getActiveInngestModel({
+          apiKey: nvidiaApiKey,
+          temperature: 0,
+          maxTokens: 50,
         }),
        });
 
@@ -266,14 +261,12 @@ If the user reports app issues or you need to inspect runtime crashes/logs, chec
       name: "minutes",
       description: "An expert AI coding assistant",
       system: systemPrompt,
-       model: gemini({
-        model: "gemini-2.5-flash",
-        apiKey: geminiApiKey,
-        defaultParameters: {
-          generationConfig: { temperature: 0.3, maxOutputTokens: 16000 },
-        },
-       }),
-       tools: tools as any,
+      model: getActiveInngestModel({
+        apiKey: nvidiaApiKey,
+        temperature: 0.3,
+        maxTokens: 16000,
+      }),
+      tools: tools as any,
     });
 
     // Create network with single agent

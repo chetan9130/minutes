@@ -22,7 +22,7 @@ import {
     TooltipTrigger,
     TooltipProvider
 } from "@/components/ui/tooltip"
-import { CloudCheckIcon, LoaderIcon } from "lucide-react";
+import { CloudCheckIcon, LoaderIcon, PanelRightClose, PanelRightOpen, Sparkles } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 const font = Poppins({
     subsets: ['latin'],
@@ -31,8 +31,12 @@ const font = Poppins({
 })
 export const Navbar = ({
     projectId,
+    isSidebarOpen,
+    onToggleSidebar,
 }: {
     projectId: Id<"projects">;
+    isSidebarOpen?: boolean;
+    onToggleSidebar?: () => void;
 }) => {
     const project = useProject(projectId);
     const renameProject = useRenameProject();
@@ -141,6 +145,34 @@ export const Navbar = ({
 
             </div>
             <div className="flex items-center gap-2">
+                {onToggleSidebar && (
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={onToggleSidebar}
+                                    className={cn(
+                                        "h-8 px-2.5 flex items-center gap-1.5 border border-surface-bright text-secondary hover:text-primary hover:bg-surface-container-high transition-all cursor-pointer rounded text-xs font-medium",
+                                        isSidebarOpen && "bg-surface-container-high text-primary border-primary-container/40 shadow-xs"
+                                    )}
+                                >
+                                    <Sparkles className="size-3.5 text-primary-fixed-dim" />
+                                    <span>AI Chat</span>
+                                    {isSidebarOpen ? (
+                                        <PanelRightClose className="size-3.5 opacity-70" />
+                                    ) : (
+                                        <PanelRightOpen className="size-3.5 opacity-70" />
+                                    )}
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent className="bg-surface border border-surface-bright text-on-surface font-label-md">
+                                {isSidebarOpen ? "Close AI Chat (Ctrl+B)" : "Open AI Chat (Ctrl+B)"}
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                )}
                 <UserButton />
             </div>
         </div>

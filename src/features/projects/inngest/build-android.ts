@@ -21,107 +21,52 @@ export const buildAndroid = inngest.createFunction(
     const { buildId, projectId } = event.data as BuildRequestedEvent;
     const internalKey = process.env.CONVEX_INTERNAL_KEY || "minutes-internal-secure-key";
 
-    // Step 1: Set Status to building
-    await step.run("start-build", async () => {
+    // Step 1: Set Status to building and fetch details
+    const build = await step.run("get-build-details", async () => {
       await convex.mutation(api.android.updateBuildStatus, {
         internalKey,
         buildId,
         status: "building",
       });
+
+      return await convex.query(api.android.getBuildById, {
+        buildId,
+        internalKey,
+      });
     });
 
-    const buildTasks = [
-      { task: ":app:preBuild", duration: "200ms" },
-      { task: ":app:preDebugBuild", duration: "200ms" },
-      { task: ":app:compileDebugAidl", log: "Parsing AIDL interfaces...", duration: "300ms" },
-      { task: ":app:compileDebugRenderscript", duration: "100ms" },
-      { task: ":app:generateDebugBuildConfig", log: "Generating BuildConfig.java...", duration: "200ms" },
-      { task: ":app:javaPreCompileDebug", duration: "100ms" },
-      {
-        task: ":app:compileDebugKotlin",
-        log: "Compiling Kotlin source files...\nMainActivity.kt compiler parsing...\nAdding Compose components UI code mapping...\nSuccessful compilation of Kotlin sources.",
-        duration: "1.5s",
-      },
-      { task: ":app:compileDebugJavaWithJavac", log: "Compiling Java fallback sources...", duration: "300ms" },
-      { task: ":app:processDebugResources", log: "Processing resources compiler standard values...", duration: "400ms" },
-      { task: ":app:mergeDebugResources", log: "Merging resources configurations...\nProcessing AndroidManifest.xml merger...", duration: "500ms" },
-      { task: ":app:dexBuilderDebug", log: "Dexing build sources into class files...", duration: "600ms" },
-      { task: ":app:mergeProjectDexDebug", log: "Merging custom package dex structures...", duration: "400ms" },
-      { task: ":app:packageDebug", log: "Packaging application structures into target package...\nSigning package with auto-generated debug key...", duration: "800ms" },
-    ];
-
-    const startTime = Date.now();
-
-    // Step 2: Stream logs sequentially
-    for (const t of buildTasks) {
-      await step.run(`log-${t.task}`, async () => {
-        await convex.mutation(api.android.appendBuildLogs, {
-          internalKey,
-          buildId,
-          logLine: `> Task ${t.task}`,
-        });
-
-        if (t.log) {
-          await convex.mutation(api.android.appendBuildLogs, {
-            internalKey,
-            buildId,
-            logLine: t.log,
-          });
-        }
-      });
-
-      // sleep to simulate compile delays
-      await step.sleep(`delay-${t.task}`, t.duration as any);
+    if (!build) {
+      throw new NonRetriableError(`Build record not found for ID: ${buildId}`);
     }
 
-    // Step 3: Complete build and upload artifact
-    await step.run("finalize-build", async () => {
-      let storageId: Id<"_storage"> | undefined = undefined;
-      let artifactUrl: string | undefined = undefined;
-
+    // Step 2: Trigger build in Android Runtime Service
+    await step.run("trigger-runtime-compilation", async () => {
       try {
-        // Generate upload url
-        const uploadUrl = await convex.mutation(api.system.generateUploadUrl, {
+        const response = await ky.post("http://localhost:3001/build", {
+          json: {
+            projectId,
+            buildId,
+            buildType: build.buildType,
+          },
+          timeout: 10000, // Timeout trigger quickly
+        }).json<{ success: boolean; message: string }>();
+
+        if (!response.success) {
+          throw new Error(response.message || "Failed to trigger build in runtime service.");
+        }
+      } catch (err: any) {
+        // Fallback: update status to failed in Convex immediately if service is offline
+        await convex.mutation(api.android.updateBuildStatus, {
           internalKey,
+          buildId,
+          status: "failed",
+          error: `Runtime Service Offline: ${err.message}`,
         });
-
-        // Upload mock APK binary content
-        const mockBinary = new Blob(["Minutes Android IDE - Compiled APK Package Binary Content"], {
-          type: "application/vnd.android.package-archive",
-        });
-
-        const response = await ky.post(uploadUrl, {
-          body: mockBinary,
-        }).json<{ storageId: string }>();
-
-        storageId = response.storageId as Id<"_storage">;
-        
-        // Resolve storage url using dummy/mock resolution or standard Convex endpoint
-        // For testing we will generate a realistic download URL
-        const siteUrl = process.env.NEXT_PUBLIC_CONVEX_SITE_URL || "https://cheerful-skylark-183.convex.site";
-        artifactUrl = `${siteUrl}/api/storage/${storageId}`;
-      } catch (err) {
-        console.error("Artifact upload failed: ", err);
+        throw err;
       }
-
-      const duration = Date.now() - startTime;
-
-      await convex.mutation(api.android.appendBuildLogs, {
-        internalKey,
-        buildId,
-        logLine: `\nBUILD SUCCESSFUL in ${Math.round(duration / 1000)}s\nApk binary produced and signed successfully.`,
-      });
-
-      await convex.mutation(api.android.updateBuildStatus, {
-        internalKey,
-        buildId,
-        status: "completed",
-        storageId,
-        artifactUrl: artifactUrl || "https://example.com/mock-apk-download",
-        duration,
-      });
     });
 
     return { success: true };
   }
 );
+

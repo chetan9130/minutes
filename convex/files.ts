@@ -35,16 +35,16 @@ export const getFile = query({
         const identity = await verifyAuth(ctx);
 
         const file = await ctx.db.get("files",args.id);
-           if(!file)
+        if(!file)
         {
-            throw new Error("File not Found");
+            return null;
         }
         
         const project = await ctx.db.get("projects",file.projectId);
         
         if(!project)
         {
-            throw new Error("Project not Found");
+            return null;
         }
         if(project.ownerId !== identity.subject)
         {
@@ -62,13 +62,13 @@ export const getFilePath = query({
     const file = await ctx.db.get("files", args.id);
 
     if (!file) {
-      throw new Error("File not found");
+      return [];
     }
 
     const project = await ctx.db.get("projects", file.projectId);
 
     if (!project) {
-      throw new Error("Project not found");
+      return [];
     }
 
     if (project.ownerId !== identity.subject) {
@@ -167,9 +167,22 @@ export const createFile = mutation({
             parentId:args.parentId,
             updatedAt:Date.now(),
         });
-await ctx.db.patch("projects",args.projectId,{
-    updatedAt:Date.now(),
-})
+
+        const androidIndicators = [
+            "settings.gradle",
+            "settings.gradle.kts",
+            "build.gradle",
+            "build.gradle.kts",
+            "AndroidManifest.xml",
+            "gradle.properties",
+        ];
+
+        const isAndroidIndicator = androidIndicators.includes(args.name);
+
+        await ctx.db.patch("projects",args.projectId,{
+            updatedAt:Date.now(),
+            ...(isAndroidIndicator ? { projectType: "android" } : {})
+        });
 
     },
 
@@ -270,9 +283,21 @@ export const renameFile = mutation({
         updatedAt:Date.now(),
        }) ;
 
-       await ctx.db.patch("projects",file.projectId,{
-    updatedAt:Date.now(),
-})
+        const androidIndicators = [
+            "settings.gradle",
+            "settings.gradle.kts",
+            "build.gradle",
+            "build.gradle.kts",
+            "AndroidManifest.xml",
+            "gradle.properties",
+        ];
+
+        const isAndroidIndicator = androidIndicators.includes(args.newName);
+
+        await ctx.db.patch("projects",file.projectId,{
+            updatedAt:Date.now(),
+            ...(isAndroidIndicator ? { projectType: "android" } : {})
+        });
 
     }
 })
@@ -374,3 +399,35 @@ await ctx.db.patch("projects",file.projectId,{
 
 }
 });
+
+export const getFilesWithUrls = query({
+  args: { projectId: v.id("projects") },
+  handler: async (ctx, args) => {
+    const identity = await verifyAuth(ctx);
+
+    const project = await ctx.db.get("projects", args.projectId);
+
+    if (!project) {
+      throw new Error("Project not Found");
+    }
+    if (project.ownerId !== identity.subject) {
+      throw new Error("Unauthorized to access this project");
+    }
+
+    const files = await ctx.db
+      .query("files")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .collect();
+
+    return await Promise.all(
+      files.map(async (file) => {
+        if (file.storageId) {
+          const url = await ctx.storage.getUrl(file.storageId);
+          return { ...file, storageUrl: url };
+        }
+        return { ...file, storageUrl: null };
+      })
+    );
+  },
+});
+

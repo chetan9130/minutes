@@ -48,7 +48,7 @@ export default function RootLayout({
       </head>
 
       <body
-        className={`${inter.variable} ${plexMono.variable} antialiased bg-background`}
+        className={`${inter.variable} ${plexMono.variable} antialiased batcave-theme bg-surface-container-lowest text-on-surface font-body-md`}
       >
         <Providers>
           <Toaster

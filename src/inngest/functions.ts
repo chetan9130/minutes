@@ -1,7 +1,7 @@
 // src/inngest/functions.ts
 import { firecrawl } from "@/lib/firecrawl";
 import { inngest } from "./client";
-import { google } from "@ai-sdk/google";
+import { getActiveAIModel } from "@/lib/ai-model";
 import { generateText } from "ai";
 
 const URL_REGEX = /https?:\/\/[^\s]+/g;
@@ -30,7 +30,7 @@ export const demoGenerate = inngest.createFunction(
     : prompt;
     await step.run("generate-text", async () => {
       return await generateText({
-        model: google('gemini-2.5-flash'),
+        model: getActiveAIModel(),
         prompt:finalPrompt,
         experimental_telemetry: {isEnabled:true, 
             recordInputs: true, // Record the inputs to the function

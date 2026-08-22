@@ -7,6 +7,7 @@ import {
   CopyIcon, 
   HistoryIcon, 
   LoaderIcon, 
+  PanelRightClose,
   PlusIcon
 } from "lucide-react";
 
@@ -47,10 +48,12 @@ import { PastConversationsDialog } from "./past-conversations-dialog";
 
 interface ConversationSidebarProps {
   projectId: Id<"projects">;
+  onClose?: () => void;
 }
 
 export const ConversationSidebar = ({
   projectId,
+  onClose,
 }: ConversationSidebarProps) => {
   const [input, setInput] = useState("");
   const [
@@ -138,7 +141,7 @@ export const ConversationSidebar = ({
         onOpenChange={setPastConversationsOpen}
         onSelect={setSelectedConversationId}
       />
-      <div className="batcave-theme flex flex-col h-full bg-surface-container-lowest text-on-surface border-r border-surface-bright select-none w-full">
+      <div className="batcave-theme flex flex-col h-full bg-surface-container-lowest text-on-surface border-l border-surface-bright select-none w-full">
         {/* Header */}
         <div className="h-8.75 flex items-center justify-between border-b border-surface-bright bg-surface px-3">
           <div className="text-sm truncate pl-1 font-label-md text-label-md text-primary uppercase tracking-wider">
@@ -149,6 +152,7 @@ export const ConversationSidebar = ({
               size="icon-xs"
               variant="highlight"
               onClick={() => setPastConversationsOpen(true)}
+              title="Chat History"
               className="border border-surface-bright text-secondary hover:text-primary hover:bg-surface-container-high cursor-pointer transition-all"
             >
               <HistoryIcon className="size-3.5" />
@@ -157,10 +161,22 @@ export const ConversationSidebar = ({
               size="icon-xs"
               variant="highlight"
               onClick={handleCreateConversation}
+              title="New Chat"
               className="border border-surface-bright text-secondary hover:text-primary hover:bg-surface-container-high cursor-pointer transition-all"
             >
               <PlusIcon className="size-3.5" />
             </Button>
+            {onClose && (
+              <Button
+                size="icon-xs"
+                variant="highlight"
+                onClick={onClose}
+                title="Close AI Chat (Ctrl+B)"
+                className="border border-surface-bright text-secondary hover:text-primary hover:bg-surface-container-high cursor-pointer transition-all"
+              >
+                <PanelRightClose className="size-3.5" />
+              </Button>
+            )}
           </div>
         </div>
 

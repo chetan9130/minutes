@@ -645,3 +645,34 @@ export const createProjectWithConversation = mutation({
     return { projectId, conversationId };
   },
 }); 
+
+export const getStorageUrl = query({
+  args: {
+    internalKey: v.string(),
+    storageId: v.id("_storage"),
+  },
+  handler: async (ctx, args) => {
+    validateInternalKey(args.internalKey);
+
+    return await ctx.storage.getUrl(args.storageId);
+  },
+});
+
+/** Returns a signed download URL and verifies the storage object exists. */
+export const getDownloadUrl = query({
+  args: {
+    internalKey: v.string(),
+    storageId: v.id("_storage"),
+  },
+  handler: async (ctx, args) => {
+    validateInternalKey(args.internalKey);
+
+    const metadata = await ctx.db.system.get("_storage", args.storageId);
+    if (!metadata) {
+      return { exists: false as const, url: null };
+    }
+
+    const url = await ctx.storage.getUrl(args.storageId);
+    return { exists: true as const, url };
+  },
+});

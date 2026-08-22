@@ -179,15 +179,17 @@ export const BuildsView = ({ projectId }: BuildsViewProps) => {
                       </button>
                     )}
                     {build.status === "completed" && build.artifactUrl && (
-                      <a
-                        href={build.artifactUrl}
-                        download
-                        onClick={(e) => e.stopPropagation()}
-                        className="text-primary hover:underline flex items-center gap-0.5 text-[9px] font-bold"
-                      >
-                        <Download className="size-3" />
-                        Download
-                      </a>
+                      <div className="flex items-center gap-2">
+                        <a
+                          href={build.artifactUrl}
+                          download
+                          onClick={(e) => e.stopPropagation()}
+                          className="text-primary hover:underline flex items-center gap-0.5 text-[9px] font-bold"
+                        >
+                          <Download className="size-3" />
+                          Download
+                        </a>
+                      </div>
                     )}
                   </div>
                 </div>

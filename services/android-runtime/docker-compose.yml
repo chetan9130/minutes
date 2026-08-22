@@ -1,0 +1,21 @@
+version: "3.8"
+
+services:
+  android-runtime:
+    build: .
+    container_name: android-runtime-service
+    privileged: true
+    devices:
+      - /dev/kvm:/dev/kvm
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - CONVEX_INTERNAL_KEY=iloveyoumahibhai
+      - NEXT_PUBLIC_CONVEX_URL=https://blissful-perch-707.convex.cloud
+      - NEXT_PUBLIC_CONVEX_SITE_URL=https://blissful-perch-707.convex.site
+      - WORKSPACE_DIR=/app/workspaces
+    volumes:
+      - ./workspaces:/app/workspaces
+      - /dev/bus/usb:/dev/bus/usb # For USB debugging WebADB
+    restart: unless-stopped

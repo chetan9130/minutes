@@ -63,9 +63,9 @@ const getDeterministicMetadata = (id: string, name: string) => {
   const img = images[hash % images.length];
   const branch = branches[hash % branches.length];
   const commits = `${((hash % 90) + 10) * 10} commits`;
-  const nodeCode = `#FF-${String((hash % 9000) + 1000)}-${String.fromCharCode(65 + (hash % 26))}`;
+  const projectCode = `#PRJ-${String((hash % 9000) + 1000)}-${String.fromCharCode(65 + (hash % 26))}`;
 
-  return { langs, desc, img, branch, commits, nodeCode };
+  return { langs, desc, img, branch, commits, projectCode };
 };
 
 const formatTimestamp = (timestamp: number) => {
@@ -332,7 +332,7 @@ export const ProjectsView = () => {
 
           {/* Last Edited Spotlight */}
           <section className="mb-stack-lg">
-            <h3 className="font-label-md text-label-md text-secondary uppercase tracking-[0.2em] mb-4 opacity-60">High Priority Link</h3>
+            <h3 className="font-label-md text-label-md text-secondary uppercase tracking-[0.2em] mb-4 opacity-60">Last Opened</h3>
             
             {isLoading ? (
               // Loading Skeleton for Spotlight
@@ -361,10 +361,10 @@ export const ProjectsView = () => {
                         </div>
                         <div className="flex-1">
                           <div className="flex items-center gap-3 mb-2">
-                            <span className="px-2 py-0.5 bg-primary-container text-on-primary font-code-sm text-[10px] font-bold">
-                              {mostRecent.importStatus === "importing" ? "IMPORTING" : "ACTIVE_NODE"}
+                            <span className={cn("px-2 py-0.5 font-code-sm text-[10px] font-bold", mostRecent.projectType === "android" ? "bg-[#3DDC84]/20 text-[#3DDC84]" : "bg-[#61DAFB]/20 text-[#61DAFB]")}>
+                              {mostRecent.importStatus === "importing" ? "IMPORTING" : mostRecent.projectType === "android" ? "ANDROID" : "WEB DEV"}
                             </span>
-                            <span className="font-code-sm text-code-sm text-secondary opacity-50">{meta.nodeCode}</span>
+                            <span className="font-code-sm text-code-sm text-secondary opacity-50">{meta.projectCode}</span>
                           </div>
                           <h4 className="font-headline-md text-headline-md text-primary mb-2">Project: {mostRecent.name}</h4>
                           <p className="font-body-md text-body-md text-secondary mb-6 line-clamp-2">
@@ -375,7 +375,7 @@ export const ProjectsView = () => {
                               href={`/projects/${mostRecent._id}`}
                               className="bg-primary-container text-on-primary px-6 py-2 font-label-md text-label-md font-bold glow-hover flex items-center justify-center transition-all cursor-pointer"
                             >
-                              OPEN_NODE
+                              OPEN PROJECT
                             </Link>
                           </div>
                         </div>
@@ -413,7 +413,7 @@ export const ProjectsView = () => {
             ) : (
               <div className="monolithic-border border-l-4 border-l-primary-container bg-surface-container-high p-8 text-center w-full">
                 <span className="material-symbols-outlined text-4xl text-secondary mb-2">folder_open</span>
-                <p className="font-body-md text-secondary">No tactical nodes initialized. Deploy a new project to establish neural link.</p>
+                <p className="font-body-md text-secondary">No projects found. Create a new Android or Web project to get started.</p>
               </div>
             )}
           </section>
@@ -460,8 +460,8 @@ export const ProjectsView = () => {
                           >
                             <div>
                               <div className="flex justify-between items-start mb-2">
-                                <span className="material-symbols-outlined text-secondary group-hover:text-primary-container transition-colors">
-                                  {project.importStatus === "completed" ? "account_tree" : "terminal"}
+                                <span className={cn("px-2 py-0.5 font-code-sm text-[10px] font-bold", project.projectType === "android" ? "bg-[#3DDC84]/20 text-[#3DDC84]" : "bg-[#61DAFB]/20 text-[#61DAFB]")}>
+                                  {project.projectType === "android" ? "ANDROID" : "WEB DEV"}
                                 </span>
                                 <span className="font-code-sm text-[10px] text-secondary opacity-40 uppercase truncate max-w-[100px] pr-6">
                                   {formatTimestamp(project.updatedAt)}

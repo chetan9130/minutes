@@ -5,7 +5,8 @@ import { css } from "@codemirror/lang-css";
 import { json } from "@codemirror/lang-json";
 import { markdown } from "@codemirror/lang-markdown";
 import { python } from "@codemirror/lang-python";
-import {java} from "@codemirror/lang-java" 
+import { java } from "@codemirror/lang-java";
+import { xml } from "@codemirror/lang-xml";
 
 export const getLanguageExtension = (filename: string): Extension => {
   const ext = filename.split(".").pop()?.toLowerCase();
@@ -31,7 +32,10 @@ export const getLanguageExtension = (filename: string): Extension => {
     case "py":
       return python();
     case "java":
+    case "kt":
       return java();
+    case "xml":
+      return xml();
     default:
       return [];
   }

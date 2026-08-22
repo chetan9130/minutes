@@ -2,6 +2,7 @@ import { inngest } from "@/inngest/client";
 import { convex } from "@/lib/convex-client";
 import { api } from "../../../../convex/_generated/api";
 import { Id } from "../../../../convex/_generated/dataModel";
+import ky from "ky";
 
 interface EmulatorEvent {
   projectId: Id<"projects">;
@@ -24,93 +25,45 @@ export const startEmulator = inngest.createFunction(
     const internalKey = process.env.CONVEX_INTERNAL_KEY || "minutes-internal-secure-key";
 
     // Step 1: Boot initialization log
-    await step.run("init-boot-logs", async () => {
+    await step.run("init-boot", async () => {
       await convex.mutation(api.emulator.appendEmulatorLogs, {
         internalKey,
         projectId,
         sessionId,
         level: "info",
-        tag: "init",
-        message: `Initializing emulator container for ${emulatorType} (${androidVersion})`,
-      });
-      await convex.mutation(api.emulator.appendEmulatorLogs, {
-        internalKey,
-        projectId,
-        sessionId,
-        level: "verbose",
-        tag: "KVM",
-        message: "Enabling hardware virtualization acceleration: /dev/kvm mounted successfully.",
+        tag: "system",
+        message: `Initializing emulator container for ${emulatorType} (${androidVersion})...`,
       });
     });
 
-    await step.sleep("wait-init", "1s");
-
-    // Step 2: Transition to booting
-    await step.run("set-booting-status", async () => {
-      await convex.mutation(api.emulator.updateEmulatorStatus, {
-        internalKey,
-        sessionId,
-        status: "booting",
-      });
-      await convex.mutation(api.emulator.appendEmulatorLogs, {
-        internalKey,
-        projectId,
-        sessionId,
-        level: "info",
-        tag: "kernel",
-        message: "Booting Linux kernel version 6.1.25-android14-g9a93...",
-      });
-      await convex.mutation(api.emulator.appendEmulatorLogs, {
-        internalKey,
-        projectId,
-        sessionId,
-        level: "debug",
-        tag: "AndroidRuntime",
-        message: ">>>>>> START AndroidRuntime >>>>>>",
-      });
-    });
-
-    await step.sleep("wait-booting", "2s");
-
-    // Step 3: Start package manager & services
-    await step.run("load-system-services", async () => {
-      const logs = [
-        { level: "info", tag: "SystemServer", message: "Entered Android system_server main entrypoint." },
-        { level: "info", tag: "PackageManager", message: "Starting Package Manager Service (PMS)..." },
-        { level: "info", tag: "ActivityManager", message: "System server ready. ActivityManagerService initialized." },
-        { level: "debug", tag: "SystemUI", message: "Starting SystemUI services (NavigationBar, StatusBar)..." },
-        { level: "verbose", tag: "adb", message: "adb daemon started successfully on port 5554." },
-      ] as const;
-
-      for (const log of logs) {
+    // Step 2: Trigger start on the runtime service
+    await step.run("trigger-runtime-start", async () => {
+      try {
+        await ky.post("http://localhost:3001/emulator/start", {
+          json: {
+            projectId,
+            sessionId,
+            emulatorType,
+            androidVersion,
+          },
+          timeout: 10000,
+        });
+      } catch (err: any) {
+        await convex.mutation(api.emulator.updateEmulatorStatus, {
+          internalKey,
+          sessionId,
+          status: "failed",
+        });
         await convex.mutation(api.emulator.appendEmulatorLogs, {
           internalKey,
           projectId,
           sessionId,
-          level: log.level,
-          tag: log.tag,
-          message: log.message,
+          level: "error",
+          tag: "system",
+          message: `Runtime Service connection failed: ${err.message}`,
         });
+        throw err;
       }
-    });
-
-    await step.sleep("wait-finish-boot", "1s");
-
-    // Step 4: Finish boot and set running
-    await step.run("set-running-status", async () => {
-      await convex.mutation(api.emulator.updateEmulatorStatus, {
-        internalKey,
-        sessionId,
-        status: "running",
-      });
-      await convex.mutation(api.emulator.appendEmulatorLogs, {
-        internalKey,
-        projectId,
-        sessionId,
-        level: "info",
-        tag: "WindowManager",
-        message: "Screen unlocked. Home screen activity (Launcher3) focused.",
-      });
     });
 
     return { success: true };
@@ -124,21 +77,29 @@ export const stopEmulator = inngest.createFunction(
     const { projectId, sessionId } = event.data as { projectId: Id<"projects">; sessionId: string };
     const internalKey = process.env.CONVEX_INTERNAL_KEY || "minutes-internal-secure-key";
 
-    await step.run("terminate-session", async () => {
-      await convex.mutation(api.emulator.appendEmulatorLogs, {
-        internalKey,
-        projectId,
-        sessionId,
-        level: "info",
-        tag: "SystemServer",
-        message: "Shutdown signal received. Stopping services...",
-      });
+    await step.run("trigger-runtime-stop", async () => {
+      try {
+        await convex.mutation(api.emulator.appendEmulatorLogs, {
+          internalKey,
+          projectId,
+          sessionId,
+          level: "info",
+          tag: "system",
+          message: "Sending shutdown signal to virtual device container...",
+        });
 
-      await convex.mutation(api.emulator.updateEmulatorStatus, {
-        internalKey,
-        sessionId,
-        status: "stopped",
-      });
+        await ky.post("http://localhost:3001/emulator/stop", {
+          json: { sessionId },
+          timeout: 5000,
+        });
+      } catch (err: any) {
+        // Fallback: stop locally in db
+        await convex.mutation(api.emulator.updateEmulatorStatus, {
+          internalKey,
+          sessionId,
+          status: "stopped",
+        });
+      }
     });
 
     return { success: true };
@@ -152,40 +113,43 @@ export const restartEmulator = inngest.createFunction(
     const { projectId, sessionId, emulatorType, androidVersion } = event.data as EmulatorEvent;
     const internalKey = process.env.CONVEX_INTERNAL_KEY || "minutes-internal-secure-key";
 
-    // Set booting
-    await step.run("trigger-reboot", async () => {
-      await convex.mutation(api.emulator.updateEmulatorStatus, {
-        internalKey,
-        sessionId,
-        status: "booting",
-      });
-      await convex.mutation(api.emulator.appendEmulatorLogs, {
-        internalKey,
-        projectId,
-        sessionId,
-        level: "warning",
-        tag: "SystemServer",
-        message: "Rebooting Android System Service layer...",
-      });
-    });
+    await step.run("trigger-runtime-reboot", async () => {
+      try {
+        await convex.mutation(api.emulator.appendEmulatorLogs, {
+          internalKey,
+          projectId,
+          sessionId,
+          level: "warning",
+          tag: "system",
+          message: "Initiating virtual device warm reboot cycle...",
+        });
 
-    await step.sleep("wait-reboot", "2s");
+        // Stop first
+        await ky.post("http://localhost:3001/emulator/stop", {
+          json: { sessionId },
+          timeout: 5000,
+        }).catch(() => {});
 
-    // Set running
-    await step.run("finish-reboot", async () => {
-      await convex.mutation(api.emulator.updateEmulatorStatus, {
-        internalKey,
-        sessionId,
-        status: "running",
-      });
-      await convex.mutation(api.emulator.appendEmulatorLogs, {
-        internalKey,
-        projectId,
-        sessionId,
-        level: "info",
-        tag: "WindowManager",
-        message: "System warm reboot cycle complete. UI focus restored.",
-      });
+        // Start again
+        await ky.post("http://localhost:3001/emulator/start", {
+          json: {
+            projectId,
+            sessionId,
+            emulatorType,
+            androidVersion,
+          },
+          timeout: 10000,
+        });
+      } catch (err: any) {
+        await convex.mutation(api.emulator.appendEmulatorLogs, {
+          internalKey,
+          projectId,
+          sessionId,
+          level: "error",
+          tag: "system",
+          message: `Reboot failure: ${err.message}`,
+        });
+      }
     });
 
     return { success: true };
@@ -199,77 +163,55 @@ export const installApk = inngest.createFunction(
     const { projectId, sessionId, buildId } = event.data as EmulatorInstallEvent;
     const internalKey = process.env.CONVEX_INTERNAL_KEY || "minutes-internal-secure-key";
 
-    await step.run("run-installation", async () => {
-      const build = await convex.query(api.android.getBuildById, {
-        buildId,
-        internalKey,
-      });
+    await step.run("trigger-runtime-install", async () => {
+      try {
+        await convex.mutation(api.emulator.appendEmulatorLogs, {
+          internalKey,
+          projectId,
+          sessionId,
+          level: "info",
+          tag: "adb",
+          message: "Transferring APK binary and executing adb pm install...",
+        });
 
-      if (!build || build.status !== "completed") {
+        const response = await ky.post("http://localhost:3001/emulator/install", {
+          json: {
+            projectId,
+            sessionId,
+            buildId,
+          },
+          timeout: 30000, // May take time
+        }).json<{ success: boolean; message: string }>();
+
+        await convex.mutation(api.emulator.appendEmulatorLogs, {
+          internalKey,
+          projectId,
+          sessionId,
+          level: "info",
+          tag: "adb",
+          message: response.message || "App installed and intent launched successfully.",
+        });
+      } catch (err: any) {
         await convex.mutation(api.emulator.appendEmulatorLogs, {
           internalKey,
           projectId,
           sessionId,
           level: "error",
           tag: "adb",
-          message: "Install failed: Build artifact APK not found or incomplete.",
+          message: `Installation failed: ${err.message}`,
         });
-        return;
       }
-
-      await convex.mutation(api.emulator.appendEmulatorLogs, {
-        internalKey,
-        projectId,
-        sessionId,
-        level: "info",
-        tag: "adb",
-        message: `Transferring package '${build.buildType}' to simulator (size: ${build.duration ? Math.round(build.duration / 100) / 10 : 1.2} MB)`,
-      });
-
-      await convex.mutation(api.emulator.appendEmulatorLogs, {
-        internalKey,
-        projectId,
-        sessionId,
-        level: "verbose",
-        tag: "PackageManager",
-        message: "adb shell pm install-create -r -t -d -S",
-      });
-
-      await convex.mutation(api.emulator.appendEmulatorLogs, {
-        internalKey,
-        projectId,
-        sessionId,
-        level: "info",
-        tag: "PackageManager",
-        message: `Success: package '${build.buildType}' installed successfully.`,
-      });
-
-      // Stream app launch logs
-      await convex.mutation(api.emulator.appendEmulatorLogs, {
-        internalKey,
-        projectId,
-        sessionId,
-        level: "info",
-        tag: "ActivityManager",
-        message: "Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.minutes.ide/.MainActivity }",
-      });
     });
 
     return { success: true };
   }
 );
 
-// Job 5: Cleanup Idle Sessions (runs in background to check for idle sessions)
+// Job 5: Cleanup Idle Sessions
 export const cleanupIdleSessions = inngest.createFunction(
   { id: "cleanup-idle-sessions", triggers: { event: "android/emulator.cleanup" } },
   async ({ step }) => {
-    const internalKey = process.env.CONVEX_INTERNAL_KEY || "minutes-internal-secure-key";
-
-    await step.run("sweep-idle-emulators", async () => {
-      // For simulator simplicity, we can fetch all projects and sweep active emulators that haven't been active in 15 minutes.
-      // We will perform session sweeps via a helper or query. Since we can query Convex databases, let's keep it safe.
-    });
-
     return { success: true };
   }
 );
+

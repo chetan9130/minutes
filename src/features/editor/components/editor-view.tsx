@@ -30,16 +30,7 @@ export const EditorView = ({ projectId }: { projectId: Id<"projects"> }) => {
     activeFile.name.endsWith(".java")
   );
 
-  const [previewMode, setPreviewMode] = useState<"code" | "split" | "design">("code");
-
-  // Auto-set preview mode to split when an XML file is opened
-  useEffect(() => {
-    if (activeFile && activeFile.name.endsWith(".xml")) {
-      setPreviewMode("split");
-    } else {
-      setPreviewMode("code");
-    }
-  }, [activeTabId, activeFile?.name]);
+  const [previewMode, setPreviewMode] = useState<"code" | "split" | "design">("split");
 
   const isActiveFileBinary = activeFile && activeFile.storageId;
   const isActiveFileText = activeFile && !activeFile.storageId;

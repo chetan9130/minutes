@@ -2,7 +2,7 @@ import { z } from "zod";
 import { generateText, Output } from "ai";
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import { google } from "@ai-sdk/google";
+import { getActiveAIModel } from "@/lib/ai-model";
 
 import { firecrawl } from "@/lib/firecrawl";
 import { anthropic } from "inngest";
@@ -103,7 +103,7 @@ export async function POST(request: Request) {
       .replace("{documentation}", documentationContext);
 
     const { output } = await generateText({
-      model: google("gemini-2.5-flash"),
+      model: getActiveAIModel(),
       output: Output.object({ schema: quickEditSchema }),
       prompt,
     });
