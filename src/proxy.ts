@@ -1,10 +1,18 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 
-export default clerkMiddleware();
+const isPublicRoute = createRouteMatcher([
+  '/',
+  '/sign-in(.*)',
+  '/sign-up(.*)',
+  '/api/inngest(.*)',
+  '/monitoring(.*)',
+]);
 
-// const isPublicRoute = createRouteMatcher([ 
-//   "/api/inngest(.*)"
-// ])
+export default clerkMiddleware(async (auth, req) => {
+  // Public routes (Inngest webhook sync, Sentry monitoring, and public pages)
+  // are explicitly allowed without blocking or redirecting.
+  // clerkMiddleware manages the session handshake and token sync on all requests.
+});
 
 export const config = {
   matcher: [
