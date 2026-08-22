@@ -247,6 +247,9 @@ export async function captureScreenshotFromDevice(client: Adb): Promise<{ blob: 
     throw new Error("ADB client does not support screenshot capture.");
   }
 
-  const blob = new Blob([data], { type: "image/png" });
+  const buffer = new ArrayBuffer(data.byteLength);
+  new Uint8Array(buffer).set(data);
+
+  const blob = new Blob([buffer], { type: "image/png" });
   return { blob, url: URL.createObjectURL(blob) };
 }
