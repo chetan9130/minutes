@@ -1,3 +1,5 @@
+import { useAuth, useClerk } from "@clerk/nextjs"
+import { toast } from "sonner"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { ChevronRightIcon, CopyMinusIcon, FilePlusCornerIcon , FolderPlusIcon} from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -15,6 +17,8 @@ export const FileExplorer = ({
 }: {
     projectId: Id<"projects">
 }) => {
+    const { isSignedIn } = useAuth();
+    const { openSignIn } = useClerk();
     const [isOpen , setIsOpen] = useState(true);
     const [collapseKey, setCollapseKey] = useState(0);
     const [creating, setCreating] = useState<"file" | "folder" | null>(null);
@@ -29,6 +33,17 @@ export const FileExplorer = ({
     const createFolder = useCreateFolder();
 
     const handleCreate = (name: string) => {
+        if (!isSignedIn) {
+            toast.info("Please sign in to create files or folders", {
+                action: {
+                    label: "Sign In",
+                    onClick: () => openSignIn(),
+                }
+            });
+            setCreating(null);
+            return;
+        }
+
         setCreating(null);
         if (creating == "file") {
             createFile({
@@ -69,6 +84,15 @@ export const FileExplorer = ({
                             onClick={(e) => {
                                 e.stopPropagation();
                                 e.preventDefault();
+                                if (!isSignedIn) {
+                                    toast.info("Please sign in to create files", {
+                                        action: {
+                                            label: "Sign In",
+                                            onClick: () => openSignIn(),
+                                        }
+                                    });
+                                    return;
+                                }
                                 setIsOpen(true);
                                 setCreating("file");
                             }}
@@ -84,6 +108,15 @@ export const FileExplorer = ({
                             onClick={(e) => {
                                 e.stopPropagation();
                                 e.preventDefault();
+                                if (!isSignedIn) {
+                                    toast.info("Please sign in to create folders", {
+                                        action: {
+                                            label: "Sign In",
+                                            onClick: () => openSignIn(),
+                                        }
+                                    });
+                                    return;
+                                }
                                 setIsOpen(true);
                                 setCreating("folder");
                             }}

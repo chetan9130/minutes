@@ -3,6 +3,7 @@
 import ky from "ky";
 import { toast } from "sonner";
 import { useState } from "react";
+import { useAuth, SignInButton } from "@clerk/nextjs";
 import { 
   BotIcon,
   CopyIcon, 
@@ -59,6 +60,7 @@ export const ConversationSidebar = ({
   projectId,
   onClose,
 }: ConversationSidebarProps) => {
+  const { isSignedIn } = useAuth();
   const [input, setInput] = useState("");
   const [
     selectedConversationId,
@@ -268,28 +270,48 @@ export const ConversationSidebar = ({
 
         {/* Text Prompt Input area */}
         <div className="p-3 bg-[#000000] border-t border-surface-bright">
-          <PromptInput 
-            onSubmit={handleSubmit}
-            className="mt-2"
-          >
-            <PromptInputBody className="bg-surface-container-low border border-surface-bright rounded-none focus-within:border-primary-container transition-all">
-              <PromptInputTextarea
-                placeholder="Ask Minutes to do anything..."
-                onChange={(e) => setInput(e.target.value)}
-                value={input}
-                disabled={isProcessing}
-                className="bg-transparent text-on-surface placeholder:text-outline/30 border-none outline-none font-code-sm text-code-sm resize-none focus:ring-0 focus:border-none p-2 w-full"
-              />
-            </PromptInputBody>
-            <PromptInputFooter className="flex items-center justify-between mt-2">
-              <PromptInputTools />
-              <PromptInputSubmit
-                disabled={isProcessing ? false : !input}
-                status={isProcessing ? "streaming" : undefined}
-                className="bg-primary-container text-on-primary hover:opacity-90 px-4 py-1.5 font-label-md text-label-md rounded-none glow-hover transition-all cursor-pointer"
-              />
-            </PromptInputFooter>
-          </PromptInput>
+          {!isSignedIn ? (
+            <div className="flex flex-col items-center justify-center p-3 text-center gap-2.5 bg-surface-container-low border border-surface-bright rounded-none">
+              <div className="flex items-center gap-1.5 text-xs text-[#ffd700] font-mono">
+                <SparklesIcon className="size-3.5 text-[#ffd700]" />
+                <span>Sign in to chat with Minutes AI</span>
+              </div>
+              <p className="text-[11px] text-muted-foreground font-sans leading-relaxed">
+                Log in to instruct the AI agent to edit files, execute tools, and build code.
+              </p>
+              <SignInButton mode="modal">
+                <Button
+                  size="sm"
+                  className="w-full bg-primary-container text-on-primary hover:opacity-90 font-label-md text-label-md py-1.5 cursor-pointer transition-all shadow-md rounded-none glow-hover"
+                >
+                  Sign In to Use AI Agent
+                </Button>
+              </SignInButton>
+            </div>
+          ) : (
+            <PromptInput 
+              onSubmit={handleSubmit}
+              className="mt-2"
+            >
+              <PromptInputBody className="bg-surface-container-low border border-surface-bright rounded-none focus-within:border-primary-container transition-all">
+                <PromptInputTextarea
+                  placeholder="Ask Minutes to do anything..."
+                  onChange={(e) => setInput(e.target.value)}
+                  value={input}
+                  disabled={isProcessing}
+                  className="bg-transparent text-on-surface placeholder:text-outline/30 border-none outline-none font-code-sm text-code-sm resize-none focus:ring-0 focus:border-none p-2 w-full"
+                />
+              </PromptInputBody>
+              <PromptInputFooter className="flex items-center justify-between mt-2">
+                <PromptInputTools />
+                <PromptInputSubmit
+                  disabled={isProcessing ? false : !input}
+                  status={isProcessing ? "streaming" : undefined}
+                  className="bg-primary-container text-on-primary hover:opacity-90 px-4 py-1.5 font-label-md text-label-md rounded-none glow-hover transition-all cursor-pointer"
+                />
+              </PromptInputFooter>
+            </PromptInput>
+          )}
         </div>
       </div>
     </>

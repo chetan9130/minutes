@@ -51,13 +51,9 @@ export const getById = query({
         id: v.id("projects")
     },
     handler: async (ctx, args) => {
-        const identity = await verifyAuth(ctx);
         const project = await ctx.db.get(args.id);
         if (!project) {
-            throw new Error("Project Not Found!!");
-        }
-        if (project.ownerId !== identity.subject) {
-            throw new Error("Unauthorized");
+            return null;
         }
         return project;
     }

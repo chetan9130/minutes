@@ -6,24 +6,16 @@ import { Id,Doc } from "./_generated/dataModel";
 export const getFiles = query({
     args: {projectId: v.id("projects")},
     handler: async (ctx,args) => {
-        const identity = await verifyAuth(ctx);
-
         const project = await ctx.db.get("projects",args.projectId);
 
         if(!project)
         {
-            throw new Error("Project not Found");
-        }
-        if(project.ownerId !== identity.subject)
-        {
-            throw new Error("Unauthorized to access this project");
+            return [];
         }
         return await ctx.db
         .query("files")
         .withIndex("by_project",(q)=>q.eq("projectId",args.projectId))
         .collect();
-
-
     }
 
 });
@@ -32,23 +24,10 @@ export const getFiles = query({
 export const getFile = query({
     args: {id: v.id("files")},
     handler: async (ctx,args) => {
-        const identity = await verifyAuth(ctx);
-
         const file = await ctx.db.get("files",args.id);
         if(!file)
         {
             return null;
-        }
-        
-        const project = await ctx.db.get("projects",file.projectId);
-        
-        if(!project)
-        {
-            return null;
-        }
-        if(project.ownerId !== identity.subject)
-        {
-            throw new Error("Unauthorized to access this project");
         }
         return file;
     }
@@ -57,35 +36,23 @@ export const getFile = query({
 export const getFilePath = query({
   args: { id: v.id("files") },
   handler: async (ctx, args) => {
-    const identity = await verifyAuth(ctx);
-
     const file = await ctx.db.get("files", args.id);
 
     if (!file) {
       return [];
     }
 
-    const project = await ctx.db.get("projects", file.projectId);
-
-    if (!project) {
-      return [];
-    }
-
-    if (project.ownerId !== identity.subject) {
-      throw new Error("Unauthorized to access this project");
-    }
-
     const path: { _id: string; name: string }[] = [];
     let currentId: Id<"files"> | undefined = args.id;
 
     while (currentId) {
-      const file = (await ctx.db.get("files", currentId)) as 
+      const f = (await ctx.db.get("files", currentId)) as 
         | Doc<"files">
         | undefined;
-      if (!file) break;
+      if (!f) break;
 
-      path.unshift({ _id: file._id, name: file.name });
-      currentId = file.parentId;
+      path.unshift({ _id: f._id, name: f.name });
+      currentId = f.parentId;
     }
 
     return path;
@@ -99,17 +66,11 @@ export const getFolderContents = query({
         parentId:v.optional(v.id("files")),
     },
     handler: async (ctx,args) => {
-        const identity = await verifyAuth(ctx);
-
         const project = await ctx.db.get("projects",args.projectId);
 
         if(!project)
         {
-            throw new Error("Project not Found");
-        }
-        if(project.ownerId !== identity.subject)
-        {
-            throw new Error("Unauthorized to access this project");
+            return [];
         }
         const files = await ctx.db
         .query("files")
@@ -117,15 +78,13 @@ export const getFolderContents = query({
          eq("projectId",args.projectId)
         .eq("parentId",args.parentId))
         .collect();
-//sort
 
-return files.sort((a, b)=> {
-    if(a.type === "folder" && b.type==="file") return -1; 
-    if(a.type === "file" && b.type==="folder") return 1; 
+        return files.sort((a, b)=> {
+            if(a.type === "folder" && b.type==="file") return -1; 
+            if(a.type === "file" && b.type==="folder") return 1; 
 
-    return a.name.localeCompare(b.name);
-
-});
+            return a.name.localeCompare(b.name);
+        });
     },
 
 });
@@ -403,15 +362,10 @@ await ctx.db.patch("projects",file.projectId,{
 export const getFilesWithUrls = query({
   args: { projectId: v.id("projects") },
   handler: async (ctx, args) => {
-    const identity = await verifyAuth(ctx);
-
     const project = await ctx.db.get("projects", args.projectId);
 
     if (!project) {
-      throw new Error("Project not Found");
-    }
-    if (project.ownerId !== identity.subject) {
-      throw new Error("Unauthorized to access this project");
+      return [];
     }
 
     const files = await ctx.db

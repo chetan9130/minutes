@@ -3,7 +3,7 @@ import ky, { HTTPError } from "ky";
 import { z } from "zod";
 import { toast } from "sonner";
 import { useForm } from "@tanstack/react-form";
-import { useClerk } from "@clerk/nextjs";
+import { useClerk, useAuth, SignInButton } from "@clerk/nextjs";
 import { FaGithub } from "react-icons/fa";
 import {
   CheckCheckIcon,
@@ -74,6 +74,7 @@ export const ExportPopover = ({ projectId }: ExportPopoverProps) => {
   const project = useProject(projectId);
   const [open, setOpen] = React.useState(false);
   const { openUserProfile } = useClerk();
+  const { isSignedIn } = useAuth();
 
   const exportStatus = project?.exportStatus;
   const exportRepoUrl = project?.exportRepoUrl;
@@ -145,6 +146,23 @@ export const ExportPopover = ({ projectId }: ExportPopoverProps) => {
   };
 
   const renderContent = () => {
+    if (!isSignedIn) {
+      return (
+        <div className="flex flex-col items-center gap-3 font-body-md text-on-surface text-center p-1">
+          <FaGithub className="size-8 text-[#ffd700]" />
+          <p className="text-sm font-semibold text-primary font-headline-md">Sign In Required</p>
+          <p className="text-xs text-secondary font-label-md">
+            Please sign in to your account to export this repository to GitHub.
+          </p>
+          <SignInButton mode="modal">
+            <Button size="sm" className="w-full bg-primary-container text-on-primary font-semibold hover:bg-primary-container/90 transition-all cursor-pointer font-label-md text-xs h-8">
+              Sign In to Export
+            </Button>
+          </SignInButton>
+        </div>
+      );
+    }
+
     if (exportStatus === "exporting") {
       return (
         <div className="flex flex-col items-center gap-3 font-body-md text-on-surface">

@@ -14,7 +14,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Poppins } from "next/font/google";
 import { cn } from "@/lib/utils";
-import { UserButton } from "@clerk/nextjs";
+import { useAuth, SignInButton, UserButton } from "@clerk/nextjs";
 import { useProject, useRenameProject } from "../hooks/use-projects";
 import {
     Tooltip,
@@ -38,6 +38,7 @@ export const Navbar = ({
     isSidebarOpen?: boolean;
     onToggleSidebar?: () => void;
 }) => {
+    const { isSignedIn } = useAuth();
     const project = useProject(projectId);
     const renameProject = useRenameProject();
     const [isRenaming, setIsRenaming] = useState(false);
@@ -173,7 +174,18 @@ export const Navbar = ({
                         </Tooltip>
                     </TooltipProvider>
                 )}
-                <UserButton />
+                {!isSignedIn ? (
+                    <SignInButton mode="modal">
+                        <Button
+                            size="sm"
+                            className="h-7.5 px-3 text-xs bg-primary-container text-on-primary hover:opacity-90 font-medium rounded-sm cursor-pointer shadow-xs transition-all"
+                        >
+                            Sign In
+                        </Button>
+                    </SignInButton>
+                ) : (
+                    <UserButton />
+                )}
             </div>
         </div>
     );

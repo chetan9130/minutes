@@ -36,22 +36,10 @@ export const getById = query({
     id: v.id("conversations"),
   },
   handler: async (ctx, args) => {
-    const identity = await verifyAuth(ctx);
-
     const conversation = await ctx.db.get("conversations", args.id);
 
     if (!conversation) {
-      throw new Error("Conversation not found");
-    }
-
-    const project = await ctx.db.get("projects", conversation.projectId);
-
-    if (!project) {
-      throw new Error("Project not found");
-    }
-
-    if (project.ownerId !== identity.subject) {
-      throw new Error("Unauthorized to access this project");
+      return null;
     }
 
     return conversation;
@@ -63,18 +51,6 @@ export const getByProject = query({
     projectId: v.id("projects"),
   },
   handler: async (ctx, args) => {
-    const identity = await verifyAuth(ctx);
-
-    const project = await ctx.db.get("projects", args.projectId);
-
-    if (!project) {
-      throw new Error("Project not found");
-    }
-
-    if (project.ownerId !== identity.subject) {
-      throw new Error("Unauthorized to access this project");
-    }
-
     return await ctx.db
       .query("conversations")
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
@@ -88,24 +64,6 @@ export const getMessages = query({
     conversationId: v.id("conversations"),
   },
   handler: async (ctx, args) => {
-    const identity = await verifyAuth(ctx);
-
-    const conversation = await ctx.db.get("conversations", args.conversationId);
-
-    if (!conversation) {
-      throw new Error("Conversation not found");
-    }
-
-    const project = await ctx.db.get("projects", conversation.projectId);
-
-    if (!project) {
-      throw new Error("Project not found");
-    }
-
-    if (project.ownerId !== identity.subject) {
-      throw new Error("Unauthorized to access this project");
-    }
-
     return await ctx.db
       .query("messages")
       .withIndex("by_conversation", (q) =>
