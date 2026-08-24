@@ -6,11 +6,16 @@ import { Id,Doc } from "./_generated/dataModel";
 export const getFiles = query({
     args: {projectId: v.id("projects")},
     handler: async (ctx,args) => {
+        const identity = await verifyAuth(ctx);
         const project = await ctx.db.get("projects",args.projectId);
 
         if(!project)
         {
             return [];
+        }
+        if(project.ownerId !== identity.subject)
+        {
+            throw new Error("Unauthorized to access this project");
         }
         return await ctx.db
         .query("files")
@@ -24,10 +29,16 @@ export const getFiles = query({
 export const getFile = query({
     args: {id: v.id("files")},
     handler: async (ctx,args) => {
+        const identity = await verifyAuth(ctx);
         const file = await ctx.db.get("files",args.id);
         if(!file)
         {
             return null;
+        }
+        const project = await ctx.db.get("projects", file.projectId);
+        if(!project || project.ownerId !== identity.subject)
+        {
+            throw new Error("Unauthorized to access this project");
         }
         return file;
     }
@@ -36,10 +47,16 @@ export const getFile = query({
 export const getFilePath = query({
   args: { id: v.id("files") },
   handler: async (ctx, args) => {
+    const identity = await verifyAuth(ctx);
     const file = await ctx.db.get("files", args.id);
 
     if (!file) {
       return [];
+    }
+
+    const project = await ctx.db.get("projects", file.projectId);
+    if (!project || project.ownerId !== identity.subject) {
+      throw new Error("Unauthorized to access this project");
     }
 
     const path: { _id: string; name: string }[] = [];
@@ -66,11 +83,16 @@ export const getFolderContents = query({
         parentId:v.optional(v.id("files")),
     },
     handler: async (ctx,args) => {
+        const identity = await verifyAuth(ctx);
         const project = await ctx.db.get("projects",args.projectId);
 
         if(!project)
         {
             return [];
+        }
+        if(project.ownerId !== identity.subject)
+        {
+            throw new Error("Unauthorized to access this project");
         }
         const files = await ctx.db
         .query("files")
@@ -362,10 +384,14 @@ await ctx.db.patch("projects",file.projectId,{
 export const getFilesWithUrls = query({
   args: { projectId: v.id("projects") },
   handler: async (ctx, args) => {
+    const identity = await verifyAuth(ctx);
     const project = await ctx.db.get("projects", args.projectId);
 
     if (!project) {
       return [];
+    }
+    if (project.ownerId !== identity.subject) {
+      throw new Error("Unauthorized to access this project");
     }
 
     const files = await ctx.db

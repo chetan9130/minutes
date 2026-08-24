@@ -409,8 +409,20 @@ export const ProjectsView = () => {
               })()
             ) : (
               <div className="monolithic-border border-l-4 border-l-primary-container bg-surface-container-high p-8 text-center w-full">
-                <span className="material-symbols-outlined text-4xl text-secondary mb-2">folder_open</span>
-                <p className="font-body-md text-secondary">No projects found. Create a new Android or Web project to get started.</p>
+                <span className="material-symbols-outlined text-4xl text-secondary mb-2">lock</span>
+                <p className="font-body-md text-secondary mb-4">
+                  {!isSignedIn 
+                    ? "Your projects and source code are private. Please sign in to view your workspaces."
+                    : "No projects found. Create a new Android or Web project to get started."
+                  }
+                </p>
+                {!isSignedIn && (
+                  <SignInButton mode="modal">
+                    <button className="bg-primary-container text-on-primary px-5 py-2 text-xs font-label-md font-bold rounded-sm glow-hover transition-all cursor-pointer">
+                      SIGN IN TO ACCESS PROJECTS
+                    </button>
+                  </SignInButton>
+                )}
               </div>
             )}
           </section>

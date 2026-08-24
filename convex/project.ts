@@ -27,9 +27,7 @@ export const getPartial = query({
         const identity = await ctx.auth.getUserIdentity();
 
         if (!identity) {
-            return await ctx.db.query("projects")
-                .order("desc")
-                .take(args.limit);
+            return [];
         }
 
         return await ctx.db.query("projects")
@@ -46,9 +44,7 @@ export const get = query({
         const identity = await ctx.auth.getUserIdentity();
 
         if (!identity) {
-            return await ctx.db.query("projects")
-                .order("desc")
-                .collect();
+            return [];
         }
 
         return await ctx.db.query("projects")
@@ -64,9 +60,13 @@ export const getById = query({
         id: v.id("projects")
     },
     handler: async (ctx, args) => {
+        const identity = await verifyAuth(ctx);
         const project = await ctx.db.get(args.id);
         if (!project) {
             return null;
+        }
+        if (project.ownerId !== identity.subject) {
+            throw new Error("Unauthorized to access this project");
         }
         return project;
     }
