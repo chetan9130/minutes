@@ -14,25 +14,25 @@ const requestSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  console.log("[API /api/messages] Request received");
+  console.log("[MESSAGES] START");
+  let currentOperation = "START";
 
   try {
     // 1. Clerk Authentication
-    console.log("[API /api/messages] Authenticating user with Clerk...");
+    currentOperation = "AUTH";
     const { userId } = await auth();
 
     if (!userId) {
-      console.warn("[API /api/messages] Unauthorized: No active Clerk session");
+      console.warn("[MESSAGES] FAILED AT: AUTH - No active session");
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    console.log("[API /api/messages] User authenticated successfully:", { userId });
+    console.log("[MESSAGES] AUTH OK");
 
     // 2. Validate CONVEX_INTERNAL_KEY
+    currentOperation = "ENV_VALIDATION";
     const internalKey = process.env.CONVEX_INTERNAL_KEY;
     if (!internalKey) {
-      console.error(
-        "[API /api/messages] Configuration error: CONVEX_INTERNAL_KEY is not configured in environment"
-      );
+      console.error("[MESSAGES] FAILED AT: ENV_VALIDATION - CONVEX_INTERNAL_KEY is not configured");
       return NextResponse.json(
         { error: "Internal server configuration error" },
         { status: 500 }
@@ -40,21 +40,22 @@ export async function POST(request: Request) {
     }
 
     // 3. Parse & Validate Request Body
-    console.log("[API /api/messages] Parsing and validating request body...");
+    currentOperation = "BODY_PARSING";
     let body: unknown;
     try {
       body = await request.json();
-    } catch {
-      console.warn("[API /api/messages] Failed to parse request JSON body");
+    } catch (parseError) {
+      console.warn("[MESSAGES] FAILED AT: BODY_PARSING", parseError instanceof Error ? parseError.message : String(parseError));
       return NextResponse.json(
         { error: "Invalid JSON in request body" },
         { status: 400 }
       );
     }
 
+    currentOperation = "REQUEST_VALIDATION";
     const validationResult = requestSchema.safeParse(body);
     if (!validationResult.success) {
-      console.warn("[API /api/messages] Request validation failed:", {
+      console.warn("[MESSAGES] FAILED AT: REQUEST_VALIDATION", {
         issues: validationResult.error.flatten().fieldErrors,
       });
       return NextResponse.json(
@@ -65,43 +66,31 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+    console.log("[MESSAGES] VALIDATION OK");
 
     const { conversationId, message } = validationResult.data;
-    console.log("[API /api/messages] Request validated successfully:", {
-      conversationId,
-      messageLength: message.length,
-    });
 
     // 4. Fetch Conversation from Convex
-    console.log("[API /api/messages] Looking up conversation in Convex:", {
-      conversationId,
-    });
+    currentOperation = "CONVERSATION_LOOKUP";
+    console.log("[MESSAGES] CONVERSATION LOOKUP START");
     const conversation = await convex.query(api.system.getConversationById, {
       internalKey,
       conversationId: conversationId as Id<"conversations">,
     });
 
     if (!conversation) {
-      console.warn("[API /api/messages] Conversation not found:", {
-        conversationId,
-      });
+      console.warn("[MESSAGES] FAILED AT: CONVERSATION_LOOKUP - Conversation not found");
       return NextResponse.json(
         { error: "Conversation not found" },
         { status: 404 }
       );
     }
+    console.log("[MESSAGES] CONVERSATION LOOKUP OK");
 
     const projectId = conversation.projectId;
-    console.log("[API /api/messages] Conversation retrieved:", {
-      conversationId,
-      projectId,
-    });
 
     // 5. Look up existing processing messages
-    console.log(
-      "[API /api/messages] Checking for active processing messages in project:",
-      { projectId }
-    );
+    currentOperation = "PROCESSING_MESSAGES_LOOKUP";
     const processingMessages = await convex.query(
       api.system.getProcessingMessages,
       {
@@ -109,17 +98,11 @@ export async function POST(request: Request) {
         projectId,
       }
     );
+    console.log("[MESSAGES] PROCESSING MESSAGES LOOKUP OK");
 
     // 6. Cancel existing processing messages if any
+    currentOperation = "CANCELLATION";
     if (processingMessages.length > 0) {
-      console.log(
-        "[API /api/messages] Cancelling active processing messages:",
-        {
-          count: processingMessages.length,
-          messageIds: processingMessages.map((msg) => msg._id),
-        }
-      );
-
       await Promise.all(
         processingMessages.map(async (msg) => {
           await inngest.send({
@@ -136,19 +119,11 @@ export async function POST(request: Request) {
           });
         })
       );
-
-      console.log(
-        "[API /api/messages] Successfully cancelled existing processing messages"
-      );
-    } else {
-      console.log("[API /api/messages] No active processing messages found");
     }
+    console.log("[MESSAGES] CANCELLATION OK");
 
     // 7. Create user message in Convex
-    console.log("[API /api/messages] Creating user message in Convex...", {
-      conversationId,
-      projectId,
-    });
+    currentOperation = "USER_MESSAGE_CREATION";
     await convex.mutation(api.system.createMessage, {
       internalKey,
       conversationId: conversationId as Id<"conversations">,
@@ -156,13 +131,10 @@ export async function POST(request: Request) {
       role: "user",
       content: message,
     });
-    console.log("[API /api/messages] User message created successfully");
+    console.log("[MESSAGES] USER MESSAGE CREATED");
 
     // 8. Create assistant placeholder message with processing status
-    console.log(
-      "[API /api/messages] Creating assistant placeholder message in Convex...",
-      { conversationId, projectId }
-    );
+    currentOperation = "ASSISTANT_MESSAGE_CREATION";
     const assistantMessageId = await convex.mutation(
       api.system.createMessage,
       {
@@ -174,18 +146,11 @@ export async function POST(request: Request) {
         status: "processing",
       }
     );
-    console.log(
-      "[API /api/messages] Assistant message created successfully:",
-      { assistantMessageId }
-    );
+    console.log("[MESSAGES] ASSISTANT MESSAGE CREATED");
 
     // 9. Send message/sent event to Inngest
-    console.log("[API /api/messages] Sending message/sent event to Inngest...", {
-      messageId: assistantMessageId,
-      conversationId,
-      projectId,
-      messageLength: message.length,
-    });
+    currentOperation = "INNGEST_SEND";
+    console.log("[MESSAGES] INNGEST SEND START");
     const event = await inngest.send({
       name: "message/sent",
       data: {
@@ -197,29 +162,32 @@ export async function POST(request: Request) {
     });
 
     const eventId = event?.ids?.[0] ?? null;
-    console.log("[API /api/messages] Inngest event dispatched successfully:", {
-      eventId,
-      messageId: assistantMessageId,
-    });
+    console.log("[MESSAGES] INNGEST SEND OK");
 
+    console.log("[MESSAGES] COMPLETE");
     return NextResponse.json({
       success: true,
       eventId,
       messageId: assistantMessageId,
     });
   } catch (error) {
-    console.error(
-      "[API /api/messages] Unhandled error processing request:",
-      error instanceof Error ? error.message : String(error)
-    );
+    const errorName = error instanceof Error ? error.name : "UnknownError";
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    const errorStack = error instanceof Error ? error.stack : undefined;
+
+    console.error(`[MESSAGES] FAILED AT: ${currentOperation}`);
+    console.error("[MESSAGES] Error details:", {
+      name: errorName,
+      message: errorMessage,
+      operation: currentOperation,
+      stack: errorStack,
+    });
 
     return NextResponse.json(
       {
         error: "Internal Server Error",
-        message:
-          error instanceof Error
-            ? error.message
-            : "An unexpected error occurred while processing the message",
+        operation: currentOperation,
+        message: errorMessage,
       },
       { status: 500 }
     );
