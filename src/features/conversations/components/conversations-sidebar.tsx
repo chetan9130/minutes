@@ -4,11 +4,14 @@ import ky from "ky";
 import { toast } from "sonner";
 import { useState } from "react";
 import { 
+  BotIcon,
   CopyIcon, 
   HistoryIcon, 
   LoaderIcon, 
   PanelRightClose,
-  PlusIcon
+  PlusIcon,
+  SparklesIcon,
+  UserIcon
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -45,6 +48,7 @@ import {
 import { Id } from "../../../../convex/_generated/dataModel";
 import { DEFAULT_CONVERSATION_TITLE } from "../constants";
 import { PastConversationsDialog } from "./past-conversations-dialog";
+import { ThinkingProcess } from "./thinking-process";
 
 interface ConversationSidebarProps {
   projectId: Id<"projects">;
@@ -181,46 +185,77 @@ export const ConversationSidebar = ({
         </div>
 
         {/* Conversation List */}
-        <Conversation className="flex-1 bg-[#0A0A0B] p-3 overflow-y-auto">
+        <Conversation className="flex-1 bg-[#0A0A0B] p-3 overflow-y-auto space-y-3">
           <ConversationContent>
             {conversationMessages?.map((message, messageIndex) => (
               <Message
                 key={message._id}
                 from={message.role}
                 className={cn(
-                  "p-3 rounded-none mb-2 border border-surface-bright/40",
-                  message.role === "user" 
-                    ? "bg-surface-container/30 border-l-2 border-l-secondary" 
-                    : "bg-surface-container-low border-l-2 border-l-primary-container"
+                  "p-3 rounded-lg mb-3 border transition-all",
+                  message.role === "user"
+                    ? "bg-gradient-to-br from-[#1b1c24] via-[#161720] to-[#12131a] border-blue-500/30 shadow-[0_2px_8px_rgba(0,0,0,0.4)] text-[#f0f4ff]"
+                    : "bg-[#111114] border-surface-bright/70 shadow-sm text-on-surface"
                 )}
               >
-                <MessageContent className="text-code-sm font-code-sm leading-relaxed text-on-surface">
+                {/* Header label for each message */}
+                <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-surface-bright/30">
+                  <div className="flex items-center gap-1.5">
+                    {message.role === "user" ? (
+                      <>
+                        <div className="flex items-center justify-center size-4 rounded bg-blue-500/20 text-blue-400">
+                          <UserIcon className="size-2.5" />
+                        </div>
+                        <span className="text-[10px] font-mono font-bold tracking-wider text-blue-400 uppercase">
+                          You
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex items-center justify-center size-4 rounded bg-primary/20 text-[#ffd700]">
+                          <SparklesIcon className="size-2.5 text-[#ffd700]" />
+                        </div>
+                        <span className="text-[10px] font-mono font-bold tracking-wider text-[#ffd700] uppercase">
+                          Minutes AI
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <MessageContent className="text-code-sm font-code-sm leading-relaxed">
                   {message.status === "processing" ? (
-                    <div className="flex items-center gap-2 text-primary-fixed-dim">
-                      <LoaderIcon className="size-4 animate-spin" />
-                      <span>Thinking...</span>
-                    </div>
+                    <ThinkingProcess onCancel={handleCancel} />
                   ) : message.status === "cancelled" ? (
-                    <span className="text-secondary opacity-50 italic">
-                      Request cancelled
-                    </span>
+                    <div className="flex items-center gap-2 py-1 text-secondary opacity-70 italic text-xs font-mono">
+                      <span>Request was cancelled</span>
+                    </div>
                   ) : (
-                    <MessageResponse className="whitespace-pre-wrap select-text">{message.content}</MessageResponse>
+                    <MessageResponse 
+                      className={cn(
+                        "whitespace-pre-wrap select-text",
+                        message.role === "user" ? "text-slate-100 font-sans text-xs sm:text-sm font-medium" : "text-on-surface"
+                      )}
+                    >
+                      {message.content}
+                    </MessageResponse>
                   )}
                 </MessageContent>
+
                 {message.role === "assistant" &&
                   message.status === "completed" &&
                   messageIndex === (conversationMessages?.length ?? 0) - 1 && (
-                    <MessageActions className="mt-2">
+                    <MessageActions className="mt-2 pt-1 border-t border-surface-bright/30">
                       <MessageAction
                         onClick={() => {
                           navigator.clipboard.writeText(message.content);
                           toast.success("Copied to clipboard");
                         }}
-                        label="Copy"
-                        className="text-secondary hover:text-primary transition-colors cursor-pointer"
+                        label="Copy response"
+                        className="text-secondary hover:text-primary transition-colors cursor-pointer text-xs"
                       >
-                        <CopyIcon className="size-3" />
+                        <CopyIcon className="size-3 mr-1" />
+                        <span className="text-[11px] font-mono">Copy</span>
                       </MessageAction>
                     </MessageActions>
                   )
