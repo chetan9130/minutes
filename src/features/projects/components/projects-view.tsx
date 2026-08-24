@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useUser, UserButton } from "@clerk/nextjs";
+import { useUser, UserButton, useAuth, useClerk, SignInButton } from "@clerk/nextjs";
 import { formatDistanceToNow } from "date-fns";
 
 import { cn } from "@/lib/utils";
@@ -78,6 +78,8 @@ const formatTimestamp = (timestamp: number) => {
 
 export const ProjectsView = () => {
   const { user, isLoaded } = useUser();
+  const { isSignedIn } = useAuth();
+  const { openSignIn } = useClerk();
   const router = useRouter();
   const createProject = useCreateProject();
   const deleteProject = useDeleteProject();
@@ -109,8 +111,30 @@ export const ProjectsView = () => {
   };
 
   const handleCreateProject = useCallback(() => {
+    if (!isSignedIn) {
+      toast.info("Please sign in to create a new project", {
+        action: {
+          label: "Sign In",
+          onClick: () => openSignIn(),
+        },
+      });
+      return;
+    }
     setCreateDialogOpen(true);
-  }, []);
+  }, [isSignedIn, openSignIn]);
+
+  const handleImportProject = useCallback(() => {
+    if (!isSignedIn) {
+      toast.info("Please sign in to import a repository", {
+        action: {
+          label: "Sign In",
+          onClick: () => openSignIn(),
+        },
+      });
+      return;
+    }
+    setImportDialogOpen(true);
+  }, [isSignedIn, openSignIn]);
 
   const handleSync = () => {
     if (isSyncing) return;
@@ -202,51 +226,35 @@ export const ProjectsView = () => {
             <span className="font-label-md text-label-md hidden md:block">Search</span>
           </button>
           <button 
-            onClick={() => setImportDialogOpen(true)}
+            onClick={handleImportProject}
             className="w-full flex items-center px-6 py-3 text-secondary-container hover:text-on-secondary-container hover:bg-surface-container-high transition-opacity text-left cursor-pointer"
           >
             <span className="material-symbols-outlined mr-3">account_tree</span>
             <span className="font-label-md text-label-md hidden md:block">Git</span>
           </button>
-          {/* <button 
-            onClick={() => {
-              toast.info("SYSTEM: Debug telemetry active. Monitoring kernel signals.");
-            }}
-            className="w-full flex items-center px-6 py-3 text-secondary-container hover:text-on-secondary-container hover:bg-surface-container-high transition-opacity text-left cursor-pointer"
-          >
-            <span className="material-symbols-outlined mr-3">play_circle</span>
-            <span className="font-label-md text-label-md hidden md:block">Debug</span>
-          </button>
-          <button 
-            onClick={() => {
-              toast.info("SYSTEM: Core extensions verified and active.");
-            }}
-            className="w-full flex items-center px-6 py-3 text-secondary-container hover:text-on-secondary-container hover:bg-surface-container-high transition-opacity text-left cursor-pointer"
-          >
-            <span className="material-symbols-outlined mr-3">extension</span>
-            <span className="font-label-md text-label-md hidden md:block">Extensions</span>
-          </button> */}
         </nav>
         <div className="mt-auto px-6 space-y-4">
-          <div className="flex items-center gap-3 py-4 border-t border-surface-bright">
-            <div className="w-8 h-8 rounded bg-primary-container flex items-center justify-center text-on-primary overflow-hidden">
-              <UserButton/>
+          {!isSignedIn ? (
+            <div className="py-4 border-t border-surface-bright">
+              <SignInButton mode="modal">
+                <button className="w-full bg-primary-container text-on-primary py-2 font-label-md text-label-md rounded flex items-center justify-center gap-2 glow-hover transition-all cursor-pointer font-bold text-xs">
+                  SIGN IN
+                </button>
+              </SignInButton>
             </div>
-            <div className="hidden md:block overflow-hidden">
-              <p className="font-label-md text-label-md text-on-surface truncate max-w-[140px]">
-                {isLoaded && user?.fullName ? user.fullName.toUpperCase() : "OPERATOR_01"}
-              </p>
-              <p className="text-[10px] text-secondary opacity-50">Active Session</p>
+          ) : (
+            <div className="flex items-center gap-3 py-4 border-t border-surface-bright">
+              <div className="w-8 h-8 rounded bg-primary-container flex items-center justify-center text-on-primary overflow-hidden">
+                <UserButton/>
+              </div>
+              <div className="hidden md:block overflow-hidden">
+                <p className="font-label-md text-label-md text-on-surface truncate max-w-[140px]">
+                  {isLoaded && user?.fullName ? user.fullName.toUpperCase() : "OPERATOR_01"}
+                </p>
+                <p className="text-[10px] text-secondary opacity-50">Active Session</p>
+              </div>
             </div>
-          </div>
-          {/* <button 
-            onClick={handleSync}
-            disabled={isSyncing}
-            className="w-full bg-primary-container text-on-primary py-2 font-label-md text-label-md rounded flex items-center justify-center gap-2 glow-hover transition-all disabled:opacity-50 cursor-pointer"
-          >
-            <span className={cn("material-symbols-outlined text-sm", isSyncing && "animate-spin")}>sync</span>
-            <span className="hidden md:block">{isSyncing ? "SYNCING..." : "SYNC_SIGNAL"}</span>
-          </button> */}
+          )}
         </div>
       </aside>
 
@@ -256,12 +264,6 @@ export const ProjectsView = () => {
         <header className="flex justify-between items-center h-12 px-container-margin w-full z-50 bg-surface text-primary border-b border-surface-bright flex-shrink-0">
           <div className="flex items-center gap-8">
             <span className="font-headline-lg text-headline-lg font-bold text-primary tracking-tighter">Minutes</span>
-            <nav className="hidden md:flex gap-6">
-              {/* <span className="font-label-md text-label-md text-primary border-b-2 border-primary pb-1 cursor-pointer">File</span>
-              <button onClick={() => setCommandDialogOpen(true)} className="font-label-md text-label-md text-secondary hover:text-on-surface-variant transition-colors duration-150 cursor-pointer">Edit</button>
-              <button onClick={() => setCommandDialogOpen(true)} className="font-label-md text-label-md text-secondary hover:text-on-surface-variant transition-colors duration-150 cursor-pointer">Selection</button>
-              <button onClick={() => toast.info("Terminal console unavailable in this view.")} className="font-label-md text-label-md text-secondary hover:text-on-surface-variant transition-colors duration-150 cursor-pointer">Terminal</button> */}
-            </nav>
           </div>
           <div className="flex items-center gap-4">
             <div className="relative group cursor-pointer" onClick={() => setCommandDialogOpen(true)}>
@@ -273,18 +275,13 @@ export const ProjectsView = () => {
               />
               <span className="absolute right-2 top-1.5 text-secondary opacity-40 font-code-sm text-[10px]">Ctrl+K</span>
             </div>
-            {/* <button 
-              onClick={() => toast.info("No new notifications")}
-              className="material-symbols-outlined text-secondary hover:text-primary transition-colors cursor-pointer"
-            >
-              notifications
-            </button>
-            <button 
-              onClick={() => toast.info("Opening settings panel...")}
-              className="material-symbols-outlined text-secondary hover:text-primary transition-colors cursor-pointer"
-            >
-              settings
-            </button> */}
+            {!isSignedIn && (
+              <SignInButton mode="modal">
+                <button className="bg-primary-container text-on-primary px-3 py-1 text-xs font-label-md font-bold rounded-sm glow-hover transition-all cursor-pointer">
+                  SIGN IN
+                </button>
+              </SignInButton>
+            )}
           </div>
         </header>
 
@@ -311,7 +308,7 @@ export const ProjectsView = () => {
               </div>
             </button>
             <button 
-              onClick={() => setImportDialogOpen(true)}
+              onClick={handleImportProject}
               className="monolithic-border bg-surface-container p-8 text-left group hover:border-surface-bright transition-all relative overflow-hidden cursor-pointer"
             >
               <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">

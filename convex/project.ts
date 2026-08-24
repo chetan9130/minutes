@@ -24,7 +24,13 @@ export const getPartial = query({
         limit: v.number(),
     },
     handler: async (ctx, args) => {
-        const identity = await verifyAuth(ctx);
+        const identity = await ctx.auth.getUserIdentity();
+
+        if (!identity) {
+            return await ctx.db.query("projects")
+                .order("desc")
+                .take(args.limit);
+        }
 
         return await ctx.db.query("projects")
             .withIndex("by_owner", (q) => q.eq("ownerId", identity.subject))
@@ -37,7 +43,14 @@ export const getPartial = query({
 export const get = query({
     args: {},
     handler: async (ctx) => {
-        const identity = await verifyAuth(ctx);
+        const identity = await ctx.auth.getUserIdentity();
+
+        if (!identity) {
+            return await ctx.db.query("projects")
+                .order("desc")
+                .collect();
+        }
+
         return await ctx.db.query("projects")
             .withIndex("by_owner", (q) => q.eq("ownerId", identity.subject))
             .order("desc")
